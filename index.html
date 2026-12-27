@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet showroom</title>
+<meta name="description" content="Inspect twelve starships and the city planet Tessera in real-time 3D.">
+<meta name="theme-color" content="#05070a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070a'/%3E%3Cpath d='M3 16 13 14 18 4l3 1-2 9 9 2-9 2 2 9-3 1-5-10z' fill='%23f2a33c'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view. Drag to rotate, scroll to zoom, or use the arrow, plus and minus keys."></canvas>
+<div id="labels" hidden></div>
+<div class="panels" id="panels" hidden>
+  <nav class="gallery" aria-label="Assets"><h1>Fleet showroom</h1><div id="gallery"></div></nav>
+  <section class="dossier" id="dossier" aria-live="polite"></section>
+  <div class="bar"><div class="views" id="views" role="group" aria-label="Camera views"></div><div class="tools" id="tools" role="group" aria-label="Display"></div></div>
+</div>
+<button class="reveal" id="reveal" hidden>Show panels</button>
+<div class="loading" id="loading" role="status"><p id="step">Preparing materials</p><div class="track"><i id="fill"></i></div></div>
+<script type="module" src="/src/showroom/main.js"></script>
+</body>
+</html>
