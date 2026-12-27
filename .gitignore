@@ -8,3 +8,4 @@ outputs/
 .alpha-bro/*
 !.alpha-bro/preview.json
 .raft
+.alpha-bro
