@@ -3,3 +3,6 @@ dist/
 outputs/
 .herenow/
 .DS_Store
+.worktrees
+.alpha-bro
+.raft
