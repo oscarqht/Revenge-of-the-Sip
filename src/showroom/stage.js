@@ -16,6 +16,7 @@ export const bearing = (az, el) => V(Math.sin(az * RAD) * Math.cos(el * RAD), Ma
  */
 const ORBIT = { eye: V(0, 1.052, 0), sun: V(-0.99, 0.045, 0.12).normalize(), key: V(-0.80, 0.56, 0.06).normalize(), pole: new THREE.Quaternion(-0.215, 0.586, -0.7673, -0.147).normalize() };
 const GLOBE = { sun: V(-0.60, 0.50, 0.62).normalize(), pole: new THREE.Quaternion(0.2, 0.31, 0.12, 0.92).normalize() };
+export { ORBIT };
 /** What each ship is measured against when scale is switched on. */
 export const SCALE_AGAINST = { sirocco: 'figure', mistral: 'figure', zonda: 'sirocco', tramontane: 'sirocco', levanter: 'sirocco', harmattan: 'levanter', caltrop: 'figure', billhook: 'figure', ranseur: 'levanter', bardiche: 'levanter', portcullis: 'bardiche', 'hollow-crown': 'bardiche' };
 

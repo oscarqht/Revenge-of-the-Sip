@@ -13,9 +13,9 @@ A standalone page for reviewing the first fleet and the city planet before gamep
 ```sh
 npm install --include=dev
 npm run dev        # work on it
-npm run build      # one self-contained file: dist/index.html, opens without a server
-npm test           # geometry, scale, silhouette and tiling checks
-npm run verify     # drives the built page in desktop Chrome, writes outputs/browser-verification.txt
+npm run build      # two self-contained files, dist/index.html and dist/flight.html; both open without a server
+npm test           # geometry, scale, silhouette, tiling, flight and collision checks
+npm run verify     # drives the built showroom in desktop Chrome, writes outputs/browser-verification.txt
 npm run capture    # stills and walkthrough into outputs/ (needs ffmpeg)
 ```
 
@@ -46,7 +46,41 @@ planet.sun.copy(sun);
 frame.uTime.value = seconds;                         // drives strobes and exhaust flicker
 ```
 
-The first `DirectionalLight` in the scene is treated as the sun and receives the ship shadows. Ships have no collision meshes or distance models yet; both belong to the gameplay phase.
+The first `DirectionalLight` in the scene is treated as the sun and receives the ship shadows. Collision shapes and distance models live with the flight demo, in `src/flight/hull.js` and `src/flight/lighter.js`.
+
+## Flight demo
+
+`flight.html` is a second, playable page: **Captain Kopi: Revenge of the Sip**. Pick Sirocco, Mistral or Zonda and fly freely through traffic above Tessera. Run `npm run dev` and open `/flight.html`, or open `dist/flight.html` after a build. It plays with a keyboard and mouse, or with both thumbs on a phone or tablet, held either way.
+
+| Keyboard and mouse | Does |
+| --- | --- |
+| `W` `S` or `↑` `↓` | Climb and dive |
+| `A` `D` or `←` `→` | Bank and turn |
+| Mouse | Point the ship |
+| `E` `Q` | More or less power |
+| `Shift` | Boost, for as long as there is kopi in the cup |
+| `Space` | Brake |
+| `C` | Chase or cockpit view |
+| `R` | Back to the start point |
+| `Esc` | Pause: resume, restart, change ship, invert the vertical controls |
+
+| Touchscreen | Does |
+| --- | --- |
+| Stick, left thumb | Climb, dive, bank and turn; it comes to wherever the thumb lands |
+| Boost, Brake | Hold; a thumb can slide from one to the other |
+| Power − + | Hold for less or more power |
+| View | Chase or cockpit view |
+| Pause, top right | The menu, with a way back to the start point |
+
+The thumb controls appear on a touchscreen and step aside when a mouse or key is used. A device whose main pointer is a finger also gets smaller textures and shadows and simpler distant ships. To try a phone on the same network, run `npm run dev -- --host` and open the network address it prints, followed by `/flight.html`.
+
+Sirocco is balanced, Mistral fast and nimble, Zonda heavy and steady; the figures are in `HANDLING` in `src/flight/craft.js`. About 740 other ships share the sky, all at true size. Their routes follow the clock, so the tests can check minutes of traffic and confirm that no two meet. Touching a ship bounces you off it, and nothing is destroyed.
+
+```sh
+npm run verify:flight    # flies the built page with real keys and mouse, writes outputs/flight-verification.txt
+npm run verify:touch     # flies it with several fingers in Chrome set up as a phone and a tablet, writes outputs/touch-verification.txt
+npm run capture:flight   # stills and a recording into outputs/ (needs ffmpeg)
+```
 
 ## Where things are
 
@@ -56,6 +90,7 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 | `src/assets/core` | Hull, fittings, materials, shadows |
 | `src/assets/planet` | Ring cities and roads, city tile, atmosphere, clouds, stars |
 | `src/showroom` | Page, camera, lighting, fleet layouts |
+| `src/flight` | Flight page: handling, collisions, traffic lanes, distance models, cameras, controls |
 
 ## More screenshots
 

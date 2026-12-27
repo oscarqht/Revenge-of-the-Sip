@@ -4,5 +4,7 @@ outputs/
 .herenow/
 .DS_Store
 .worktrees
-.alpha-bro
+!.alpha-bro/
+.alpha-bro/*
+!.alpha-bro/preview.json
 .raft
