@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "default": "web",
+  "plans": [
+    { "id": "web", "name": "web", "services": [{ "id": "web", "dev_cmd": "npm run dev -- --host 127.0.0.1 --port 5194 --strictPort", "port": 5194, "cwd": "." }] }
+  ]
+}

@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --mode flight",
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "verify": "node tools/verify.mjs",
-    "capture": "node tools/capture.mjs"
+    "verify:flight": "node tools/verify-flight.mjs",
+    "verify:touch": "node tools/verify-touch.mjs",
+    "capture": "node tools/capture.mjs",
+    "capture:flight": "node tools/capture-flight.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
