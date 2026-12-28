@@ -8,7 +8,8 @@ export const SMALL = ['sirocco', 'mistral', 'zonda', 'caltrop', 'billhook'];
 /**
  * The large ships. Each cruises a wide level circle of its own around the middle of the flying area:
  * ring radius and height in metres, speed in metres a second (negative runs the other way), and where on the ring it starts.
- * Bank is a roll in radians about the fore-aft axis. Escorts and collision blocks share that frame.
+ * Angles are in radians.
+ * Escorts and collision blocks share that frame.
  */
 export const CRUISERS = [
   { id: 'hollow-crown', ring: 4490, y: 546, speed: 15, from: 0.257, bank: -0.71 },
@@ -19,9 +20,21 @@ export const CRUISERS = [
   { id: 'levanter', ring: 1250, y: -210, speed: 22, from: 0.232 }, { id: 'levanter', ring: 1250, y: -210, speed: 22, from: 0.76 },
   { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.323 }, { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.063 }, { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.755 },
 ];
+/** The breakfast fleet: the donut queen turns inward and tilts towards the lanes. */
+export const CARTOON_CRUISERS = [
+  { id: 'hollow-crown', ring: 4490, y: 820, speed: 15, from: 0.257, yaw: -1.88, pitch: -0.46, bank: 0.13 },
+  { id: 'harmattan', ring: 2100, y: -560, speed: -16, from: 0.121 },
+  { id: 'portcullis', ring: 3840, y: -635, speed: 13.5, from: 0.08, bank: -0.24 },
+  { id: 'bardiche', ring: 1440, y: 492, speed: -19, from: 0.155, bank: 0.54 },
+  { id: 'ranseur', ring: 2700, y: 40, speed: -20, from: 0.166, bank: 0.47 }, { id: 'ranseur', ring: 2700, y: 40, speed: -20, from: 0.784, bank: 0.47 },
+  { id: 'levanter', ring: 1250, y: -210, speed: 22, from: 0.232 }, { id: 'levanter', ring: 1250, y: -210, speed: 22, from: 0.76 },
+  { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.323 }, { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.063 }, { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.755 },
+];
 
 const oval = (x, y, z, lift, waves = 2, mid = [0, 0, 0]) => Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * TAU; return [mid[0] + x * Math.cos(a), mid[1] + y + lift * Math.sin(a * waves), mid[2] + z * Math.sin(a)]; });
 const tunnel = (s) => [[s * 34, 20, 640], [s * 34, 18, 430], [s * 32, 16, 0], [s * 34, 18, -400], [s * 60, 30, -640], [s * 230, 60, -820], [s * 420, 70, -640], [s * 440, 60, 0], [s * 420, 60, 560], [s * 260, 50, 830], [s * 80, 28, 800]];
+// Pass over the waffle runway, high enough to clear the bridge on the return leg.
+const deckPass = (s) => [[s * 34, 126, 640], [s * 34, 319, 430], [s * 32, 334, 120], [s * 34, 188, -340], [s * 60, 160, -640], [s * 230, 60, -820], [s * 420, 70, -640], [s * 440, 60, 0], [s * 420, 60, 560], [s * 260, 50, 830], [s * 80, 28, 800]];
 /** Small craft that stay with a large ship: loops flown around it, in its own frame, or fixed stations alongside. */
 export const ESCORTS = [
   { host: 1, loop: tunnel(1), speed: 62, groups: [['sirocco', 3, 'thread'], ['mistral', 2, 'thread'], ['sirocco', 2, 'thread'], ['mistral', 2, 'thread']] },
@@ -34,6 +47,24 @@ export const ESCORTS = [
   { host: 6, stations: [['sirocco', -78, 14, 30], ['sirocco', 78, 14, 30]] }, { host: 7, stations: [['zonda', -88, 4, 60], ['mistral', 74, 18, -20]] },
   { host: 8, stations: [['mistral', -46, 10, 24], ['mistral', 46, 10, 24]] }, { host: 10, stations: [['zonda', 58, 0, 40]] },
 ];
+export const CARTOON_ESCORTS = [
+  { host: 1, loop: deckPass(1), speed: 68, groups: [['sirocco', 3, 'thread'], ['mistral', 2, 'thread'], ['sirocco', 2, 'thread'], ['mistral', 2, 'thread']] },
+  { host: 1, loop: deckPass(-1), speed: 68, groups: [['mistral', 2, 'thread'], ['sirocco', 3, 'thread'], ['mistral', 3, 'thread'], ['sirocco', 1, 'thread']] },
+  { host: 2, loop: oval(238, 70, 648, 110), speed: 48, groups: [['caltrop', 5, 'loose'], ['caltrop', 2, 'loose'], ['caltrop', 6, 'loose'], ['caltrop', 2, 'loose']] },
+  { host: 0, loop: oval(950, 75, 1050, 130), speed: 96, groups: [['billhook', 5, 'vee'], ['billhook', 2, 'loose'], ['caltrop', 6, 'loose'], ['billhook', 3, 'loose']] },
+  { host: 3, loop: oval(358, 31, 389, 22, 1), speed: 55, groups: [['billhook', 3, 'vee'], ['billhook', 1, 'loose'], ['billhook', 2, 'loose']] },
+  { host: 4, stations: [['caltrop', -60, 51, -40], ['caltrop', -74, -34, 0], ['caltrop', 60, 55, 30], ['caltrop', 72, -34, -10]] },
+  { host: 5, stations: [['billhook', -62, 61, -60], ['billhook', 62, 61, -60]] },
+  { host: 6, stations: [['sirocco', -78, 14, 30], ['sirocco', 78, 14, 30]] }, { host: 7, stations: [['zonda', -88, 4, 60], ['mistral', 74, 18, -20]] },
+  { host: 8, stations: [['mistral', -46, 10, 24], ['mistral', 46, 10, 24]] }, { host: 10, stations: [['zonda', 58, 0, 40]] },
+];
+
+/**
+ * Where each version of the game puts its traffic. `drop` is how far below the lane the player starts:
+ * a climbing milk bomber needs the room to turn without clipping the croissant patrol crossing its nose.
+ */
+export const SERIOUS = { cruisers: CRUISERS, escorts: ESCORTS, drop: 0 };
+export const CARTOON = { cruisers: CARTOON_CRUISERS, escorts: CARTOON_ESCORTS, drop: 45 };
 
 /** A closed smooth path, stored as points an even distance apart. */
 export class Loop {
@@ -63,7 +94,7 @@ const ROOM = { sirocco: 16, mistral: 13, zonda: 35, caltrop: 9, billhook: 13 };
 const DRIFT = { side: 7, up: 5, along: 7, w: [0.31, 0.27, 0.23] };
 /**
  * Places in a group of n, as metres to starboard, up and astern, for ships that need w metres of room. `wide` is how far the group may spread to either side.
- * Nothing here is an even row: the open sky has loose bunches and ragged vees, and only the run through the carrier's hangar, one ship wide, is strung out.
+ * Nothing here is an even row: the open sky has loose bunches and ragged vees, and only the run past the carrier, one ship wide, is strung out.
  */
 const PATTERN = {
   loose: (n, w, r, wide) => { const out = [], gap = w * 1.3 + 20; for (let k = 0; out.length < n; k++) { const a = r() * TAU, d = Math.sqrt(r()) * wide, p = [Math.cos(a) * d, Math.sin(a) * d * 0.75, r() * (gap * (0.8 + 0.35 * n) + k)]; if (out.every((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > gap)) out.push(p); } return out; },
@@ -76,11 +107,11 @@ const EASE = { loose: 1, vee: 0.25, thread: 0 };
 /** Everyone else in the sky. Lanes, escorts and large ships follow the clock alone, so any moment can be worked out exactly. */
 export class Traffic {
   /** @param {Map<string, { radius: number, hull: { touch: Function } }>} shapes collision shape of every kind of ship */
-  constructor(shapes, seed = 4021) {
-    this.shapes = shapes; this.r = rng(seed); this.time = 0; this.craft = []; this.large = CRUISERS.map((c) => ({ ...c, large: true, radius: shapes.get(c.id).radius, hull: shapes.get(c.id).hull, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), vel: new THREE.Vector3() }));
+  constructor(shapes, layout = SERIOUS, seed = 4021) {
+    this.shapes = shapes; this.r = rng(seed); this.time = 0; this.craft = []; this.large = layout.cruisers.map((c) => ({ ...c, large: true, radius: shapes.get(c.id).radius, hull: shapes.get(c.id).hull, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), vel: new THREE.Vector3() }));
     this.lanes = LANES.map((l) => ({ ...l, path: new Loop(wave(l)) }));
     for (const l of this.lanes) this.fillLane({ path: l.path, speed: l.speed, groups: l.groups, wide: 40 });
-    for (const e of ESCORTS) { if (e.loop) this.fillLane({ path: new Loop(e.loop, 8), speed: e.speed, groups: e.groups, wide: 28, host: this.large[e.host] }); else for (const [id, x, y, z] of e.stations) this.add(id, { host: this.large[e.host], station: new THREE.Vector3(x, y, z) }); }
+    for (const e of layout.escorts) { if (e.loop) this.fillLane({ path: new Loop(e.loop, 8), speed: e.speed, groups: e.groups, wide: 28, host: this.large[e.host] }); else for (const [id, x, y, z] of e.stations) this.add(id, { host: this.large[e.host], station: new THREE.Vector3(x, y, z) }); }
     this.passes = Array.from({ length: 3 }, (_, k) => ({ wait: 2 + k * 2.6, craft: [] }));
     for (const g of this.passes) for (let k = 0; k < 3; k++) g.craft.push(this.add('mistral', { pass: g, seat: k, away: true }));
     this.set(0);
@@ -94,7 +125,9 @@ export class Traffic {
 
   poseLarge(c, t, pos, quat, vel) {
     const a = c.from * TAU + (c.speed / c.ring) * t, s = Math.sign(c.speed), dx = -Math.sin(a) * s, dz = Math.cos(a) * s;
-    pos.set(Math.cos(a) * c.ring, c.y, Math.sin(a) * c.ring); quat.setFromEuler(E.set(0, Math.atan2(-dx, -dz), c.bank || 0)); vel.set(dx, 0, dz).multiplyScalar(Math.abs(c.speed));
+    pos.set(Math.cos(a) * c.ring, c.y, Math.sin(a) * c.ring);
+    quat.setFromEuler(E.set(c.pitch || 0, Math.atan2(-dx, -dz) + (c.yaw || 0), c.bank || 0));
+    vel.set(dx, 0, dz).multiplyScalar(Math.abs(c.speed));
   }
   /** Where a small craft is at time t. */
   pose(c, t, pos, quat, vel) {

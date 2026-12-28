@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { frame, shadowUniforms } from '../assets/core/materials.js';
-import { SunShadow } from '../assets/core/sunshadow.js';
+import { frame, shadowUniforms } from '../../assets/core/materials.js';
+import { SunShadow } from '../../assets/core/sunshadow.js';
 
 /** Copy a ship material and give the copy its own uniforms. Shader code and textures stay shared. */
 export function rewire(material, extra) {

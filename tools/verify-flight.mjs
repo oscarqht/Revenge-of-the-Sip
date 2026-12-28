@@ -3,14 +3,16 @@ import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { openShowroom } from './browser.mjs';
 
-/** Flies the built demo in desktop Chrome with real key presses and mouse moves, and writes outputs/flight-verification.txt. */
+/** Which version to open: `serious` (the default) or `cartoon`. */
+const VERSION = process.argv.includes('cartoon') ? 'cartoon' : 'serious';
+/** Flies the built demo in desktop Chrome with real key presses and mouse moves, and writes outputs/flight-verification-<version>.txt. */
 const lines = [], say = (t = '') => { lines.push(t); console.log(t); }; let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; say(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
-const open = (o = {}) => openShowroom({ file: 'flight.html', name: 'flight', dpr: 2, ...o }), problems = [];
+const open = (o = {}) => openShowroom({ file: 'flight.html', name: 'flight', dpr: 2, query: `?version=${VERSION}`, ...o }), problems = [];
 
 const { page, browser, problems: seen, loadMs, close } = await open(), wait = (ms) => page.waitForTimeout(ms);
 const info = await page.evaluate(() => { const gl = flight.world.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
-say('Flight demo: desktop browser verification of the production build'); say(`Date      ${new Date().toISOString()}`); say(`Browser   Chrome ${browser.version()}, 1440 x 900 at 2x`); say(`Graphics  ${info}`); say(`Ready in  ${(loadMs / 1000).toFixed(1)} s`); say();
+say(`Version   ${VERSION}`); say('Flight demo: desktop browser verification of the production build'); say(`Date      ${new Date().toISOString()}`); say(`Browser   Chrome ${browser.version()}, 1440 x 900 at 2x`); say(`Graphics  ${info}`); say(`Ready in  ${(loadMs / 1000).toFixed(1)} s`); say();
 
 const now = () => page.evaluate(() => { const p = flight.world.flight.player, w = flight.world; return { screen: flight.state.screen, view: w.view, kind: p.kind, x: p.pos.x, y: p.pos.y, z: p.pos.z, heading: p.heading, pitch: p.pitch, bank: p.bank, speed: p.speed, power: p.power, charge: p.charge, boosting: p.boosting, contacts: flight.state.contacts, time: w.flight.traffic.time, start: w.flight.start.pos.distanceTo(p.pos) }; });
 const turned = (a, b) => Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.heading - a.heading));
@@ -118,4 +120,4 @@ say(); say('Other settings');
 { const q = await open({ url: pathToFileURL(resolve('dist/flight.html')).href, file: '' }); await q.page.waitForTimeout(800); check('The built page also opens straight from disk', q.problems.length === 0 && (await q.page.evaluate('flight.ready')), q.problems.slice(0, 2).join(' | ')); await q.close(); }
 check('No console errors, warnings or failed requests', problems.length === 0, problems.slice(0, 4).join(' | '));
 say(); say(failed ? `${failed} checks failed` : `All ${lines.filter((l) => l.startsWith('PASS')).length} checks passed`);
-mkdirSync('outputs', { recursive: true }); writeFileSync('outputs/flight-verification.txt', `${lines.join('\n')}\n`); process.exit(failed ? 1 : 0);
+mkdirSync('outputs', { recursive: true }); writeFileSync(`outputs/flight-verification-${VERSION}.txt`, `${lines.join('\n')}\n`); process.exit(failed ? 1 : 0);

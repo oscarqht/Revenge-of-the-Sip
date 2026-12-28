@@ -1,11 +1,13 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { openShowroom } from './browser.mjs';
 
-/** Flies the built demo with fingers in desktop Chrome set up as a phone and a tablet, several fingers at once, and writes outputs/touch-verification.txt. */
+/** Which version to open: `serious` (the default) or `cartoon`. */
+const VERSION = process.argv.includes('cartoon') ? 'cartoon' : 'serious';
+/** Flies the built demo with fingers in desktop Chrome set up as a phone and a tablet, several fingers at once, and writes outputs/touch-verification-<version>.txt. */
 const lines = [], say = (t = '') => { lines.push(t); console.log(t); }; let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; say(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`); };
 const deg = (a) => `${((a * 180) / Math.PI).toFixed(0)}°`, phone = { isMobile: true, hasTouch: true };
-const { page, browser, problems, loadMs, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 844, height: 390, dpr: 3, context: phone }), cdp = await page.context().newCDPSession(page), wait = (ms) => page.waitForTimeout(ms);
+const { page, browser, problems, loadMs, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 844, height: 390, dpr: 3, query: `?version=${VERSION}`, context: phone }), cdp = await page.context().newCDPSession(page), wait = (ms) => page.waitForTimeout(ms);
 say('Flight demo: touchscreen verification of the production build'); say(`Date      ${new Date().toISOString()}`); say(`Browser   desktop Chrome ${browser.version()} emulating a touch device; not a real phone`); say(`Ready in  ${(loadMs / 1000).toFixed(1)} s`); say();
 
 /* Fingers, each with its own number, so two can be down at once. */
@@ -25,7 +27,7 @@ const checkCourse = async (label, ms) => {
 
 say('Choosing and flying with thumbs'); let s = await now(); check('A touch device gets thumb controls and no key hints', s.touch && s.screen === 'choose' && (await page.locator('.by-key:visible').count()) === 0);
 for (const name of ['Mistral', 'Zonda', 'Sirocco']) { await page.locator('.ship', { hasText: name }).tap(); await wait(350); check(`${name} can be picked by tapping`, (await page.locator('#fly').textContent()) === `Fly ${name}`); }
-await page.locator('#fly').tap(); await wait(1300); s = await now(); check('Fly takes off, with the stick and buttons on screen', s.screen === 'fly' && (await page.locator('#stick > div').isVisible()) && (await page.locator('#touch button:visible').count()) === 6);
+await page.locator('#fly').tap(); await wait(1300); s = await now(); check('Fly takes off, with the stick and buttons on screen', s.screen === 'fly' && (await page.locator('#stick > div').isVisible()) && (await page.locator('#touch button:visible').count()) === 7);
 let [a, b] = await lean(0, 1, 900); check('Stick up climbs', b.pitch > 0.3, deg(b.pitch)); await checkCourse('a climb', 1500);
 await back();
 [a, b] = await lean(0, -1, 900); check('Stick down dives', b.pitch < -0.3, deg(b.pitch)); await checkCourse('a dive', 1200);
@@ -72,6 +74,6 @@ await page.setViewportSize({ width: 844, height: 390 }); await cdp.send('Emulati
 say(); say('Load'); await page.setViewportSize({ width: 844, height: 390 }); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await wait(500);
 const pace = await page.evaluate(() => new Promise((done) => { let n = 0, t0 = 0; const f = (t) => { t0 ||= t; if (t - t0 > 4000) done({ fps: (n * 1000) / (t - t0), scale: flight.quality.scale, lite: flight.world.lite }); else { n++; requestAnimationFrame(f); } }; requestAnimationFrame(f); })); check('With the processor slowed four times it stays above 40 frames a second', pace.fps > 40 && pace.lite, `${pace.fps.toFixed(0)} frames a second at ${pace.scale.toFixed(2)}x, on this computer's graphics chip`); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 check('No graphics errors', (await page.evaluate(() => flight.world.renderer.getContext().getError())) === 0); await close();
-{ const q = await openShowroom({ file: 'flight.html', name: 'flight' }); await q.page.locator('#fly').click(); await q.page.waitForTimeout(1200); check('A desktop computer still gets keys and mouse, at full quality', (await q.page.locator('#touch').isHidden()) && (await q.page.locator('.keys').isVisible()) && (await q.page.evaluate(() => !flight.world.lite && flight.controls.held))); problems.push(...q.problems); await q.close(); }
+{ const q = await openShowroom({ file: 'flight.html', name: 'flight', query: `?version=${VERSION}` }); await q.page.locator('#fly').click(); await q.page.waitForTimeout(1200); check('A desktop computer still gets keys and mouse, at full quality', (await q.page.locator('#touch').isHidden()) && (await q.page.locator('.keys').isVisible()) && (await q.page.evaluate(() => !flight.world.lite && flight.controls.held))); problems.push(...q.problems); await q.close(); }
 check('No console errors, warnings or failed requests', !problems.length, problems.slice(0, 4).join(' | ')); say(); say(failed ? `${failed} checks failed` : `All ${lines.filter((l) => l.startsWith('PASS')).length} checks passed`);
-mkdirSync('outputs', { recursive: true }); writeFileSync('outputs/touch-verification.txt', `${lines.join('\n')}\n`); process.exit(failed ? 1 : 0);
+mkdirSync('outputs', { recursive: true }); writeFileSync(`outputs/touch-verification-${VERSION}.txt`, `${lines.join('\n')}\n`); process.exit(failed ? 1 : 0);

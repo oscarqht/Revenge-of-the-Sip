@@ -5,8 +5,9 @@ import { openShowroom } from './browser.mjs';
 /**
  * Review media for the flight page: `stills`, `phone` (stills at phone size, with a thumb on the stick), `video`, or all three. The page runs on a hand-stepped clock so every frame is finished
  * before it is saved. Menus are worked with real clicks and keys; in the recording a scripted pilot holds the stick.
+ * Add `cartoon` for that version; the default is `serious`.
  */
-const want = process.argv.slice(2), all = !want.length, OUT = 'outputs'; mkdirSync(OUT, { recursive: true });
+const VERSION = process.argv.includes('cartoon') ? 'cartoon' : 'serious', want = process.argv.slice(2).filter((a) => a !== VERSION), all = !want.length, OUT = 'outputs'; mkdirSync(OUT, { recursive: true });
 /** Steers at points given in the world or in a large ship's own frame, at a set power, and moves to the next when near. */
 const pilot = () => {
   window.route = (points) => {
@@ -19,7 +20,7 @@ const pilot = () => {
 };
 
 if (all || want.includes('stills')) {
-  const { page, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 1920, height: 1080, query: '?manual&scale=1.5' }); const run = (s) => page.evaluate((n) => { for (let i = 0; i < n; i++) flight.step(1 / 30); }, Math.round(s * 30)), shot = async (name) => { await page.waitForTimeout(200); await page.evaluate(() => flight.step(1 / 60)); await page.screenshot({ path: `${OUT}/${name}.png` }); console.log(`${name}.png`); };
+  const { page, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 1920, height: 1080, query: '?version=' + VERSION + '&manual&scale=1.5' }); const run = (s) => page.evaluate((n) => { for (let i = 0; i < n; i++) flight.step(1 / 30); }, Math.round(s * 30)), shot = async (name) => { await page.waitForTimeout(200); await page.evaluate(() => flight.step(1 / 60)); await page.screenshot({ path: `${OUT}/${name}.png` }); console.log(`${name}.png`); };
   await page.evaluate(pilot); await run(2); await shot('flight-choose-ship'); for (const name of ['Mistral', 'Zonda']) { await page.locator('.ship', { hasText: name }).click(); await run(2.5); await shot(`flight-choose-${name.toLowerCase()}`); }
   await page.locator('.ship', { hasText: 'Sirocco' }).click(); await run(1); await page.locator('#fly').click(); await run(1.2); await shot('flight-opening');
   await page.evaluate(() => route([{ at: [700, -60, 900], power: 0.7 }])); await run(4.5); await shot('flight-chase-traffic'); await page.keyboard.press('c'); await run(1.5); await shot('flight-cockpit'); await page.keyboard.press('c');
@@ -39,7 +40,7 @@ if (all || want.includes('stills')) {
 }
 
 if (all || want.includes('phone')) {
-  const { page, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 844, height: 390, dpr: 2, query: '?manual&scale=2', context: { isMobile: true, hasTouch: true } }), cdp = await page.context().newCDPSession(page), run = (s) => page.evaluate((n) => { for (let i = 0; i < n; i++) flight.step(1 / 30); }, Math.round(s * 30)), shot = async (name) => { await page.waitForTimeout(250); await page.evaluate(() => flight.step(1 / 60)); await page.screenshot({ path: `${OUT}/${name}.png` }); console.log(`${name}.png`); };
+  const { page, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 844, height: 390, dpr: 2, query: '?version=' + VERSION + '&manual&scale=2', context: { isMobile: true, hasTouch: true } }), cdp = await page.context().newCDPSession(page), run = (s) => page.evaluate((n) => { for (let i = 0; i < n; i++) flight.step(1 / 30); }, Math.round(s * 30)), shot = async (name) => { await page.waitForTimeout(250); await page.evaluate(() => flight.step(1 / 60)); await page.screenshot({ path: `${OUT}/${name}.png` }); console.log(`${name}.png`); };
   const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints }), middle = async (sel) => { const b = await page.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   for (const [w, h, way] of [[844, 390, 'side'], [390, 844, 'upright']]) {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(300); await run(1.5); await shot(`flight-phone-${way}-choose`); await page.locator('#fly').tap(); await run(3.4);
@@ -49,7 +50,7 @@ if (all || want.includes('phone')) {
 }
 
 if (all || want.includes('video')) {
-  const FPS = 30, { page, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 1600, height: 900, query: '?manual&scale=1.5' }), file = `${OUT}/flight-demo.mp4`; await page.evaluate(pilot);
+  const FPS = 30, { page, close } = await openShowroom({ file: 'flight.html', name: 'flight', width: 1600, height: 900, query: '?version=' + VERSION + '&manual&scale=1.5' }), file = `${OUT}/flight-demo.mp4`; await page.evaluate(pilot);
   const enc = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '24', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] });
   await page.evaluate(() => { const c = document.createElement('div'); c.id = 'pointer'; c.innerHTML = '<svg width="26" height="30" viewBox="0 0 26 30"><path d="M3 2v21l5.6-5 3.6 8.6 4.2-1.8-3.6-8.4H21z" fill="#fff" stroke="#05070a" stroke-width="1.6"/></svg>'; c.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:9'; document.body.append(c); addEventListener('mousemove', (e) => { c.style.transform = `translate(${e.clientX - 3}px,${e.clientY - 2}px)`; }, true); new MutationObserver(() => { c.hidden = document.body.dataset.screen === 'fly'; }).observe(document.body, { attributes: true }); });
   let x = 900, y = 640, frames = 0; const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);

@@ -36,3 +36,33 @@ Keep all twelve original names and links, three piloted craft and Captain Kopi c
 - The first fix held the nose steady but Zonda was slow to reverse a turn while its wings were banked. Separated turn and pitch rates from the roll animation. Each axis stops on release, and neutral stick aligns travel with the nose. Mouse aim picks up the current angle on each axis. Boundary and collision assists remain active.
 - Confirmed the two new release tests failed on the original controls. The final build passed all 73 tests, 91 desktop flight checks, 43 Chrome touch checks and 2,880 simulated releases across eight frame rates.
 - Opened outputs/direction-hold/flight.html offline. All three craft held course across view changes and pause/resume using keys, the touch stick and the fallback mouse cursor. The short before/after recording in outputs/direction-hold/flight-comparison.mp4 uses the same keyboard sequence in both builds. The telemetry overlay only appears in the recording.
+
+## Breakfast fleet flight demo
+
+Original prompt: interesting, pls update the demo play page using these new fleet and publish to /here-now
+
+- Verified the existing play site against the clean build. Both pages built and 73 tests passed.
+- Packed the twelve approved GLBs with gltfpack 1.3.0 (-cc -ce ext -kn -km -ke -vp 16). The flight models keep the source triangles, face paint and 31 turbine cores. The showroom continues to use its own models.
+- Assembled the painted GLBs for flight, with shared detail meshes, per-ship exhaust, pilot sockets and collision samples. The selector renders portraits from those same hulls. Chase and cockpit views retain keyboard, mouse and touch controls.
+- Adjusted the escort paths over the solid waffle deck and the roll carrier's altitude. Tilted the donut queen toward the launch lane and raised her orbit to clear the straw. Checked scheduled craft against all eleven large hulls over a simulated hour at 0.05 s intervals.
+- Corrected the milk bomber framing on short displays and checked the selector at 30 sizes. Replaying the mouse sweeps showed a Billhook contact at 13.83 s before keyboard release. Moving the launch point 45 m below the lane keeps that turn clear. All seven reset timings now pass, with steering and collision response unchanged.
+- Added six tests for the flight GLBs and the bomber's opening turn. All 79 unit tests, 91 desktop flight checks and 43 Chrome touch checks passed. Eight existing flight simulations also passed using the new shapes, including full-boost collisions from 14 directions. Phone and tablet checks use emulation.
+- Published only the single-file play build to https://azure-onyx-m8ex.here.now/ after checking the previous live version. The owner API returned an exact match for all 3,927,942 bytes. Live Chrome checks flew all three ships, boosted, paused, changed cockpit views and used touch controls in both orientations without console or WebGL errors.
+- The independent showroom build was byte-identical to main. A first pass flagged the Caltrop label at 1024 × 640. The label fit on inspection and in the focused replay. A complete rerun passed all 101 checks without showroom changes.
+- Reopened outputs/captain-kopi/index.html with Chrome offline. The saved selection and inversion survived reload, all models loaded without HTTP requests, and Mistral took off. The close approach to the Donut Queen is in outputs/captain-kopi-donut-queen.jpg.
+
+## Serious and cartoon versions
+
+Original prompt: ok pls update the demo play page to support both the Serious version and this cartoon version, let player choose
+
+- The play page opens on a choice of version. It loads only the chosen world, remembers the choice in the address and offers Change version in the ship menu. Switching reloads the page to release the first world's graphics memory.
+- Moved the breakfast renderer, models and style to src/flight/cartoon and restored main's renderer and style in src/flight/serious. Controls, handling and collisions stay shared. Traffic layouts for both are in src/flight/traffic.js.
+- Added npm run verify:versions. verify:flight and verify:touch now run against both versions.
+- 79 unit tests, 49 version checks, and 91 desktop and 43 touch checks for each version passed on the final build. Published to https://azure-onyx-m8ex.here.now/. The live file matches the build byte for byte.
+
+## Switching versions in flight
+
+Original prompt: can you add an in-game button to switch
+
+- Added a flight button, the M key, a touch button and a pause menu entry. The page reloads into the other version and takes off from the start point in the same ship and view. The view passes through sessionStorage and is read once.
+- M avoids the flying keys, so a slip does not end the flight. The mouse is captured in flight, so mouse players use M or the pause menu.

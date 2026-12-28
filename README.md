@@ -1,10 +1,10 @@
 # Fleet showroom
 
-The showroom and Captain Kopi’s flight demo share twelve ships above the city planet Tessera. Three.js builds the models and textures locally. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. Bardiche escorts it with a pair of gun turrets on swept wings. The long carrier Portcullis, the four-winged transport Ranseur and two red-eyed fighters complete the droid fleet.
+Captain Kopi’s flight demo comes in two versions: the original warships, or the cartoon Kopi Squadron against the Dessert Raiders. The showroom displays the original twelve ships, built locally in Three.js. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. Bardiche escorts it with a pair of gun turrets on swept wings. The long carrier Portcullis, the four-winged transport Ranseur and two red-eyed fighters complete the droid fleet.
 
 [Open the showroom](https://gentle-portal-kc7f.here.now/) · [Inspect Bardiche](https://gentle-portal-kc7f.here.now/#bardiche) · [Play Captain Kopi](https://azure-onyx-m8ex.here.now/)
 
-![Sirocco flying past Bardiche’s blue-banded bow and swept wings above Tessera](docs/screenshots/flight-bardiche.jpg)
+![Mistral banking toward the Donut Queen with the waffle carrier to port](docs/screenshots/kopi-boost.jpg)
 
 [Flight demo](#flight-demo) · [All twelve ships](#fleet) · [Droid fleet](#droid-fleet) · [Tessera](#planet)
 
@@ -50,13 +50,15 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 
 ## Flight demo
 
-`flight.html` is a second, playable page: **Captain Kopi: Revenge of the Sip**. Pick Sirocco, Mistral or Zonda and fly freely through traffic above Tessera. Run `npm run dev` and open `/flight.html`, or open `dist/flight.html` after a build. It plays with a keyboard and mouse, or with both thumbs on a phone or tablet, held either way.
+`flight.html` is a second, playable page: **Captain Kopi: Revenge of the Sip**. It first asks which version to play. **Serious** flies the showroom’s warships. **Cartoon** swaps in the breakfast fleet, with Sirocco as a spoon fighter, Mistral as sugar tongs and Zonda as a condensed milk bomber. During a flight, press M or use the button in the top corner to switch to the other version. It is also in the pause menu. The page loads the other fleet, then takes off from the start point in the same ship and view. **Change version** in the ship menu goes back to the choice, and `?version=serious` or `?version=cartoon` links straight to one.
+
+Controls, handling and collisions are shared in `src/flight`. Each version keeps its own rendering and page style in `src/flight/serious` or `src/flight/cartoon`, and its traffic layout in `src/flight/traffic.js`. The build embeds both versions, including the twelve GLB models from `src/flight/cartoon/models`. Run `npm run dev` and open `/flight.html`, or open `dist/flight.html` after a build. It plays with a keyboard and mouse, or with both thumbs on a phone or tablet, held either way.
 
 Release the steering keys or the thumbstick to keep flying where the nose points. The wings roll level while the ship holds its heading and pitch. To level off, bring the nose back to the horizon and release again. Near the edge of the flying area, the ship still turns back automatically.
 
-| Ship selection | Chase view | Cockpit view |
+| Ship selection | Cockpit view | Phone controls |
 | --- | --- | --- |
-| ![Sirocco selected alongside Mistral and Zonda in the flight menu](docs/screenshots/flight-choose-ship.jpg) | ![Sirocco approaching Hollow Crown as a Caltrop drone banks past on the left](docs/screenshots/droid-chase.jpg) | ![Caltrop and Hollow Crown seen through Sirocco’s canopy](docs/screenshots/droid-cockpit.jpg) |
+| ![Three breakfast ships with Sirocco selected](docs/screenshots/kopi-select.jpg) | ![Looking past Sirocco’s spoon toward the Donut Queen](docs/screenshots/kopi-cockpit.jpg) | ![Zonda in chase view with steering and power controls](docs/screenshots/kopi-touch.jpg) |
 
 | Keyboard and mouse | Does |
 | --- | --- |
@@ -68,6 +70,7 @@ Release the steering keys or the thumbstick to keep flying where the nose points
 | `Space` | Brake |
 | `C` | Chase or cockpit view |
 | `R` | Back to the start point |
+| `M` | Switch between the serious and cartoon versions |
 | `Esc` | Pause: resume, restart, change ship, invert the vertical controls |
 
 | Touchscreen | Does |
@@ -76,17 +79,17 @@ Release the steering keys or the thumbstick to keep flying where the nose points
 | Boost, Brake | Hold; a thumb can slide from one to the other |
 | Power − + | Hold for less or more power |
 | View | Chase or cockpit view |
+| Cartoon or Serious, top right | Switch to that version |
 | Pause, top right | The menu, with a way back to the start point |
 
-![Landscape phone controls with the flight stick on the left and power, brake and boost on the right](docs/screenshots/flight-phone-side.jpg)
+The thumb controls appear on a touchscreen and step aside when a mouse or key is used. On touch devices, distant ships use simpler meshes. To try a phone on the same network, run `npm run dev -- --host` and open the network address it prints, followed by `/flight.html`.
 
-The thumb controls appear on a touchscreen and step aside when a mouse or key is used. A device whose main pointer is a finger also gets smaller textures and shadows and simpler distant ships. To try a phone on the same network, run `npm run dev -- --host` and open the network address it prints, followed by `/flight.html`.
-
-Sirocco is balanced, Mistral fast and nimble, Zonda heavy and steady. Their handling values are in `src/flight/craft.js`. Around 740 ships share the sky at true size. Follow the fighters through Harmattan’s lit hangar, or fly between Hollow Crown’s hangars and turn around its command sphere. Touching a ship bounces you off it, and nothing is destroyed.
+Sirocco is balanced, Mistral fast and nimble, Zonda heavy and steady. Their handling values are in `src/flight/craft.js`. Around 740 ships share the sky. In the serious version, follow the fighters through Harmattan’s lit hangar. In the cartoon version, follow them over the waffle carrier’s flight deck or fly up to the striped straw on the Donut Queen. Touching a ship bounces you off it, and nothing is destroyed.
 
 ```sh
-npm run verify:flight    # flies the built page with real keys and mouse, writes outputs/flight-verification.txt
-npm run verify:touch     # flies it with several fingers in Chrome set up as a phone and a tablet, writes outputs/touch-verification.txt
+npm run verify:versions  # chooses and switches versions in the built page, saves stills in outputs/versions
+npm run verify:flight    # flies both versions with real keys and mouse, writes outputs/flight-verification-<version>.txt
+npm run verify:touch     # flies both with several fingers in Chrome set up as a phone and a tablet, writes outputs/touch-verification-<version>.txt
 npm run capture:flight   # stills and a recording into outputs/ (needs ffmpeg)
 ```
 

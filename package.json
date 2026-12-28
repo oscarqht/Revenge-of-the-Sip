@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "verify": "node tools/verify.mjs",
-    "verify:flight": "node tools/verify-flight.mjs",
-    "verify:touch": "node tools/verify-touch.mjs",
+    "verify:versions": "node tools/verify-versions.mjs",
+    "verify:flight": "node tools/verify-flight.mjs serious && node tools/verify-flight.mjs cartoon",
+    "verify:touch": "node tools/verify-touch.mjs serious && node tools/verify-touch.mjs cartoon",
     "capture": "node tools/capture.mjs",
     "capture:flight": "node tools/capture-flight.mjs"
   },
