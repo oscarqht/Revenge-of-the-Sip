@@ -1,12 +1,12 @@
-# Fleet showroom
+# Captain Kopi: Revenge of the Sip
 
-Captain Kopi’s flight demo comes in two versions: the original warships, or the cartoon Kopi Squadron against the Dessert Raiders. The showroom displays the original twelve ships, built locally in Three.js. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. Bardiche escorts it with a pair of gun turrets on swept wings. The long carrier Portcullis, the four-winged transport Ranseur and two red-eyed fighters complete the droid fleet.
+Fly above the city planet Tessera in two versions of the same free-flight demo. **Serious** puts you among the showroom’s armoured warships. In **Cartoon**, join the Kopi Squadron and weave through the Dessert Raiders.
 
-[Open the showroom](https://gentle-portal-kc7f.here.now/) · [Inspect Bardiche](https://gentle-portal-kc7f.here.now/#bardiche) · [Play Captain Kopi](https://azure-onyx-m8ex.here.now/)
+[Play Serious](https://azure-onyx-m8ex.here.now/?version=serious) · [Play Cartoon](https://azure-onyx-m8ex.here.now/?version=cartoon) · [Open the fleet showroom](https://gentle-portal-kc7f.here.now/)
 
-![Mistral banking toward the Donut Queen with the waffle carrier to port](docs/screenshots/kopi-boost.jpg)
+[![Choose a version of Captain Kopi. Serious shows Sirocco flying past Bardiche. Cartoon shows Mistral approaching the Donut Queen.](docs/screenshots/flight-versions.jpg)](https://azure-onyx-m8ex.here.now/)
 
-[Flight demo](#flight-demo) · [All twelve ships](#fleet) · [Droid fleet](#droid-fleet) · [Tessera](#planet)
+[Compare screenshots](#flight-demo) · [Flight controls](#flight-controls) · [All twelve ships](#fleet) · [Droid fleet](#droid-fleet) · [Tessera](#planet)
 
 ## Run it
 
@@ -19,7 +19,9 @@ npm run verify     # drives the built showroom in desktop Chrome, writes outputs
 npm run capture    # stills and walkthrough into outputs/ (needs ffmpeg)
 ```
 
-Drag to rotate, scroll to zoom. Keys: `1`–`6` allied ships, `Shift` + `1`–`6` droid ships, `7` planet, `8` fleet, arrows and `+`/`-` move the camera, `R` auto-rotate, `S` scale, `H` hide panels. Use `#hollow-crown` or another ship’s ID to open it directly. On a narrow phone, swipe the roster sideways to reach the second fleet. Choose **Full fleet** for the formation or **Line-up** to compare lengths at one scale.
+The dev server opens the flight demo at `/`. Use `/?version=serious` or `/?version=cartoon` to go straight to ship selection. After a build, open `dist/flight.html` to play either version offline.
+
+For the **fleet showroom**, open `/index.html` or `dist/index.html`. Drag to rotate, scroll to zoom. Keys: `1`–`6` allied ships, `Shift` + `1`–`6` droid ships, `7` planet, `8` fleet, arrows and `+`/`-` move the camera, `R` auto-rotate, `S` scale, `H` hide panels. Use `#hollow-crown` or another ship’s ID to open it directly. On a narrow phone, swipe the roster sideways to reach the second fleet. Choose **Full fleet** for the formation or **Line-up** to compare lengths at one scale.
 
 ## Use the assets in the game
 
@@ -50,15 +52,22 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 
 ## Flight demo
 
-`flight.html` is a second, playable page: **Captain Kopi: Revenge of the Sip**. It first asks which version to play. **Serious** flies the showroom’s warships. **Cartoon** swaps in the breakfast fleet, with Sirocco as a spoon fighter, Mistral as sugar tongs and Zonda as a condensed milk bomber. During a flight, press M or use the button in the top corner to switch to the other version. It is also in the pause menu. The page loads the other fleet, then takes off from the start point in the same ship and view. **Change version** in the ship menu goes back to the choice, and `?version=serious` or `?version=cartoon` links straight to one.
+[Choose a version](https://azure-onyx-m8ex.here.now/) and pick a ship. Both versions share the same handling and controls. In Cartoon, Sirocco becomes a spoon fighter, Mistral a sugar-tong interceptor and Zonda a condensed milk bomber.
 
-Controls, handling and collisions are shared in `src/flight`. Each version keeps its own rendering and page style in `src/flight/serious` or `src/flight/cartoon`, and its traffic layout in `src/flight/traffic.js`. The build embeds both versions, including the twelve GLB models from `src/flight/cartoon/models`. The dev server opens the flight demo at `/` and serves the showroom at `/index.html`. After a build, open `dist/flight.html` to play. It plays with a keyboard and mouse, or with both thumbs on a phone or tablet, held either way.
+| View | Serious | Cartoon |
+| --- | --- | --- |
+| Ship selection | ![Sirocco with its split wings open above Tessera](docs/screenshots/flight-choose-ship.jpg) | ![Captain Kopi at the controls of Sirocco, the spoon fighter](docs/screenshots/kopi-select.jpg) |
+| Chase | ![Mistral boosting toward Hollow Crown](docs/screenshots/droid-chase.jpg) | ![Mistral boosting toward the Donut Queen](docs/screenshots/kopi-boost.jpg) |
+| Cockpit | ![Hollow Crown through Sirocco’s canopy](docs/screenshots/droid-cockpit.jpg) | ![The waffle carrier and Donut Queen beyond Sirocco’s spoon](docs/screenshots/kopi-cockpit.jpg) |
+| Phone controls | ![Zonda’s twin booms between the touch controls](docs/screenshots/flight-phone-side.jpg) | ![Zonda’s milk tin between the touch controls](docs/screenshots/kopi-touch.jpg) |
+
+**Switch versions** with `M`, the button at the top right or the pause menu. You take off again from the start point in the same ship and camera view. In the ship menu, select **Change version** to return to the opening screen.
+
+### Flight controls
+
+Use a keyboard and mouse, or fly with both thumbs on a phone or tablet in portrait or landscape.
 
 Release the steering keys or the thumbstick to keep flying where the nose points. The wings roll level while the ship holds its heading and pitch. To level off, bring the nose back to the horizon and release again. Near the edge of the flying area, the ship still turns back automatically.
-
-| Ship selection | Cockpit view | Phone controls |
-| --- | --- | --- |
-| ![Three breakfast ships with Sirocco selected](docs/screenshots/kopi-select.jpg) | ![Looking past Sirocco’s spoon toward the Donut Queen](docs/screenshots/kopi-cockpit.jpg) | ![Zonda in chase view with steering and power controls](docs/screenshots/kopi-touch.jpg) |
 
 | Keyboard and mouse | Does |
 | --- | --- |
@@ -70,8 +79,8 @@ Release the steering keys or the thumbstick to keep flying where the nose points
 | `Space` | Brake |
 | `C` | Chase or cockpit view |
 | `R` | Back to the start point |
-| `M` | Switch between the serious and cartoon versions |
-| `Esc` | Pause: resume, restart, change ship, invert the vertical controls |
+| `M` | Switch between Serious and Cartoon |
+| `Esc` | Pause or resume. The pause menu also lets you restart, change ship, switch versions, mute audio or invert vertical controls. |
 
 | Touchscreen | Does |
 | --- | --- |
@@ -102,10 +111,14 @@ npm run capture:flight   # stills and a recording into outputs/ (needs ffmpeg)
 | `src/assets/planet` | Ring cities and roads, city tile, atmosphere, clouds, stars |
 | `src/showroom` | Page, camera, lighting, fleet layouts |
 | `src/flight` | Flight page: handling, collisions, traffic lanes, distance models, cameras, controls |
+| `src/flight/serious` and `src/flight/cartoon` | Each version’s rendering, page style and audio setup. The build includes all twelve GLB models from `src/flight/cartoon/models`. |
+| `src/flight/traffic.js` | Traffic layouts for both versions |
 
 ## More screenshots
 
 ### Fleet
+
+The showroom displays the original twelve ships, built locally in Three.js. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. [Bardiche](https://gentle-portal-kc7f.here.now/#bardiche) escorts it with a pair of gun turrets on swept wings. The long carrier Portcullis, the four-winged transport Ranseur and two red-eyed fighters complete the droid fleet.
 
 ![All twelve ships, each with its name, role and length](docs/screenshots/fleet-roster.jpg)
 
