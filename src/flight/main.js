@@ -16,10 +16,8 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}
 const CARRY = 'captain-kopi-flying', carried = (() => { try { const v = sessionStorage.getItem(CARRY); sessionStorage.removeItem(CARRY); return ['chase', 'cockpit'].includes(v) ? v : null; } catch { return null; } })();
 /** `screen` is versions, loading, choose, launch (the short cut to black between the two), fly or pause. */
 const state = { screen: 'versions', version: Object.hasOwn(VERSIONS, saved.version) ? saved.version : 'serious', ship: PILOTED.includes(saved.ship) ? saved.ship : 'sirocco', invert: saved.invert === true, view: 'chase', contacts: 0 };
-let world, controls, version, paint = 0;
-const audio = createFlightAudio();
+let world, controls, version, audio, paint = 0;
 let muted = saved.muted === true;
-audio.mute(muted);
 
 /* Choosing a ship */
 /** Seconds a ship takes to turn through a right angle, flown for real. */
@@ -67,7 +65,10 @@ function frameShip() { if (state.screen !== 'choose') return; const { clientWidt
 function resize() { const top = manual ? Number(params.get('scale') || 1) : Math.min(1.5, Math.max(1.2, devicePixelRatio)); const { clientWidth: w, clientHeight: h } = $('view'); if (!w || !h) return; if (top !== quality.top) quality = new Pace(top, Math.min(0.9, Math.max(0.7, Math.sqrt(3.5e5 / (w * h))))); // a phone's small picture has fewer pixels to spare
   const z = world.size; if (z.w !== w || z.h !== h || z.scale !== quality.scale) world.resize(w, h, quality.scale); frameShip(); paint = 2; }
 function step(dt) {
-  if (state.screen === 'fly') { const hits = world.flight.step(dt, world.pending ? { x: 0, y: 0, power: 0 } : controls.read(world.flight.player)); for (const h of hits) { state.contacts++; world.jolt(h.closing); } } else if (version.liveMenu ? state.screen !== 'pause' : state.screen === 'launch' && world.view !== 'berth') world.flight.traffic.update(dt, null);
+  if (state.screen === 'fly') {
+    const hits = world.flight.step(dt, world.pending ? { x: 0, y: 0, power: 0 } : controls.read(world.flight.player));
+    for (const h of hits) { state.contacts++; world.jolt(h.closing); audio.bump(h.closing); }
+  } else if (version.liveMenu ? state.screen !== 'pause' : state.screen === 'launch' && world.view !== 'berth') world.flight.traffic.update(dt, null);
   world.update(state.screen === 'pause' ? 0 : dt); world.render(); if (state.screen === 'fly') draw();
 }
 /** A compact readout for replay checks in the same coordinate system as the hulls. */
@@ -120,6 +121,8 @@ function fail(e) { audio.play(false); $('loading').className = 'loading failed';
 /** Each version brings its own ships, picture and page style. The address remembers it, so a link or a reload goes straight there. */
 function play(id) {
   state.version = id; version = VERSIONS[id]; save();
+  audio = createFlightAudio(version.sounds);
+  audio.mute(muted);
   document.head.append(make('style', { textContent: version.css })); document.querySelector('meta[name=theme-color]').content = version.theme; document.body.dataset.version = id;
   const next = other(), name = next[0].toUpperCase() + next.slice(1), label = { name, version: `${name} version`, switch: `Switch to ${next} version` };
   for (const e of document.querySelectorAll('[data-other]')) { e.textContent = label[e.dataset.other]; if (e.dataset.other === 'name') e.setAttribute('aria-label', label.switch); }

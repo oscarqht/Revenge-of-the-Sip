@@ -1,9 +1,4 @@
 import { Vector3 } from 'three';
-import scoreUrl from './sounds/score.m4a?inline';
-import engineUrl from './sounds/engine.m4a?inline';
-import capitalUrl from './sounds/capital.m4a?inline';
-import washUrl from './sounds/wash.m4a?inline';
-import ignitionUrl from './sounds/ignition.m4a?inline';
 
 const PILOT_ENGINES = {
   sirocco: { rate: 1.12, cutoff: 1250, gain: 0.09 },
@@ -12,12 +7,12 @@ const PILOT_ENGINES = {
 };
 const HEAVY_SHIPS = new Set(['hollow-crown', 'harmattan', 'portcullis']);
 
-export function createFlightAudio() {
+export function createFlightAudio(sounds) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   const available = Boolean(Audio);
   const right = new Vector3(), direction = new Vector3(), relative = new Vector3();
-  let context, music, pilot, exhaust, flyby, cruiser, carrier, ignition;
-  let flying = false, muted = false, boosting = false, nextMix = 0, nextIgnition = 0;
+  let context, music, pilot, exhaust, flyby, cruiser, carrier, ignition, impact;
+  let flying = false, muted = false, boosting = false, nextMix = 0, nextIgnition = 0, nextBump = 0;
 
   async function decode(url) {
     const response = await fetch(url);
@@ -52,16 +47,28 @@ export function createFlightAudio() {
     return { rate: source.playbackRate, cutoff: filter.frequency, pan: panner.pan, level: gain.gain };
   }
 
+  function oneShot(buffer, level, rate) {
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.connect(track(level));
+    source.start();
+  }
+
+  function bump(closing) {
+    if (!impact || !flying || muted || context.state !== 'running' || context.currentTime < nextBump) return;
+    // One rebound can produce several contacts on adjacent frames.
+    nextBump = context.currentTime + 0.5;
+    const strength = Math.min(1, closing / 200);
+    oneShot(impact, 0.14 + 0.3 * strength, 1.15 - 0.2 * strength);
+  }
+
   function updatePilot(player, cockpit, now) {
     const profile = PILOT_ENGINES[player.kind];
     const thrust = player.braking ? 0 : player.power;
     const speed = player.speed / player.how.top;
     if (player.boosting && !boosting && ignition && now >= nextIgnition) {
-      const burst = context.createBufferSource();
-      burst.buffer = ignition;
-      burst.playbackRate.value = profile.rate;
-      burst.connect(track(cockpit ? 0.25 : 0.36));
-      burst.start();
+      oneShot(ignition, cockpit ? 0.25 : 0.36, profile.rate);
       nextIgnition = now + 0.75;
     }
     boosting = player.boosting;
@@ -143,25 +150,27 @@ export function createFlightAudio() {
       try { context = new Audio(); } catch { return; }
       const report = (error) => console.warn('Flight audio could not load:', error);
       music = track(0.49);
-      void decode(scoreUrl).then((buffer) => loop(buffer, music)).catch(report);
-      void decode(engineUrl).then((buffer) => {
+      void decode(sounds.scoreUrl).then((buffer) => loop(buffer, music)).catch(report);
+      void decode(sounds.engineUrl).then((buffer) => {
         pilot = engine(buffer, 1, 1250);
       }).catch(report);
-      void decode(capitalUrl).then((buffer) => {
+      void decode(sounds.capitalUrl).then((buffer) => {
         cruiser = engine(buffer, 1.16, 690, 1.5);
         carrier = engine(buffer, 0.87, 420, 3);
       }).catch(report);
-      void decode(washUrl).then((buffer) => {
+      void decode(sounds.washUrl).then((buffer) => {
         exhaust = engine(buffer, 0.8, 3200);
         flyby = engine(buffer, 1, 4200, 2);
       }).catch(report);
-      void decode(ignitionUrl).then((buffer) => { ignition = buffer; }).catch(report);
+      void decode(sounds.ignitionUrl).then((buffer) => { ignition = buffer; }).catch(report);
+      if (sounds.impactUrl) void decode(sounds.impactUrl).then((buffer) => { impact = buffer; }).catch(report);
     }
     void context.resume().catch(() => {});
   }
 
   return {
     available,
+    bump,
     play(on) { flying = on; sync(); },
     mute(on) { muted = on; sync(); },
     retry() { if (flying && !muted && context?.state === 'suspended') sync(); },
