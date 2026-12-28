@@ -1,74 +1,161 @@
-import { EMBERS, FOE, shade } from '../core/palette.js';
-import { Loft, at, oct } from '../core/loft.js';
-import { box, card, cylinder, hexa } from '../core/parts.js';
 import { pose } from '../core/builder.js';
-import { beacon, glow, greebles, greebleStrip, mast, nozzle, plates, turret } from '../core/fittings.js';
+import { glow, greebles, mast, nozzle, plates, turret, vent } from '../core/fittings.js';
+import { Loft, at, oct, round } from '../core/loft.js';
+import { FOE, shade } from '../core/palette.js';
+import { box, cylinder, hexa, prism } from '../core/parts.js';
 import { tier, wheelhouse, windowBand } from '../core/shapes.js';
 
-const { oxide, gun, ember, exhaust, lamp, bronze } = FOE;
-const iron = shade(FOE.iron, 1.2), plate = shade(FOE.plate, 1.2), soot = shade(FOE.soot, 1.2);
-const DARK = [0.065, 0.06, 0.062], LINING = [0.13, 0.075, 0.05], BELL = [0.2, 0.19, 0.185];
+const { silver, ash, plate, iron, gun, steel, oxide, soot, lamp, exhaust } = FOE;
+const upper = shade(plate, 0.87), lower = [0.104, 0.132, 0.188];
+const ochre = [0.75, 0.521, 0.046], UP = -Math.PI / 2;
+// Longitudinal stations: z, beam to the waterline, height above the belt, depth below it.
+const sections = [[-490, 3, 14, 4], [-481, 10, 32, 11], [-460, 25, 54, 22], [-421, 46, 75, 31],
+  [-357, 71, 96, 48], [-292, 87, 109, 56], [-218, 102, 116, 61], [-130, 115, 121, 69],
+  [-31, 115, 122, 78], [13, 105, 119, 72], [80, 105, 119, 74], [128, 119, 135, 80],
+  [213, 124, 133, 83], [310, 116, 128, 81], [376, 108, 108, 67], [421, 88, 95, 57], [436, 81, 87, 52]];
 
-/** One racked drone, true to size: a spiked mote with a lit eye. */
-function drone(b) {
-  const s = 0.85; b.add(box(s * 2, s * 2, s * 2.2, 0.3), { tint: iron });
-  const spike = (x, y, z, r) => { const l = Math.hypot(x, y, z), d = [x / l, y / l, z / l], u = Math.abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1], a = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], c = [d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]]; b.add(hexa(Array.from({ length: 8 }, (_, k) => { const e = k & 4 ? 0.06 : r, p = k & 1 ? 1 : -1, q = k & 2 ? 1 : -1; return [0, 1, 2].map((v) => (k & 4 ? [x, y, z][v] : d[v] * 0.5) + a[v] * p * e + c[v] * q * e); }), 0), { tint: oxide }); };
-  spike(0, 0, -4.3, 0.42); spike(0, 4.1, 1.7, 0.5); spike(3.55, -2.05, 1.7, 0.5); spike(-3.55, -2.05, 1.7, 0.5); glow(b, card(0.9, 0.9), ember, 9, { at: [0, 0, -0.98], rot: [-Math.PI / 2, 0, 0] });
+function hull(b) {
+  const roof = new Loft(sections.map(([z, w, h]) => {
+    const peak = z < -356 ? 0.024 : 0.31, chine = z < -355 ? 0.84 : 0.98;
+    const profile = [[1, 0], [chine, 0.32], [0.82, 0.63], [0.56, 0.86], [peak, 1],
+      [-peak, 1], [-0.56, 0.86], [-0.82, 0.63], [-chine, 0.32], [-1, 0], [-0.86, -0.04], [0.86, -0.04]];
+    return at(z, profile.map(([a, d]) => [a * w, d * h]), { y: -17 });
+  }), {
+    smooth: true,
+    paint: (j, z) => ({ tint: z < -374 && j > 1 && j < 8 ? ash : z > -50 && z < 110 ? iron : (j === 4 ? plate : upper) }),
+  });
+  b.add(roof.part(), { metal: 0.3, windows: 0.24 });
+  const keel = new Loft(sections.map(([z, w, , h]) => at(z, round(w * 0.993, 7, h, 28, 0.72), { y: -49 })), {
+    smooth: true, paint: (j, z) => ({ tint: z > -40 && z < 102 ? iron : j < 3 || j > 24 ? plate : upper }),
+  });
+  b.add(keel.part(), { metal: 0.29, windows: 0.34 });
+  // A dark recessed belt follows the entire bow. Window strips turn at the same
+  // stations as the hull, so they continue around the sharp tip without floating.
+  b.add(new Loft(sections.map(([z, w]) => at(z, oct(w * 0.908, 21, 19, { side: 0.81 }), { y: -33 }))).part(),
+    { tint: soot, windows: 0.84, metal: 0.38 });
+  b.mirror(() => {
+    for (const [i, [z, w]] of sections.slice(1).entries()) {
+      const [z0, w0] = sections[i];
+      if (z < -460) continue;
+      for (let j = 0; j < 4; j++) {
+        const y = -43 + 5.8 * j;
+        windowBand(b, [w0 * 0.908 + 0.6, y, z0], [w * 0.908 + 0.6, y, z], [0, 1, 0], [1, 0, 0],
+          Math.ceil((z - z0) / 5.3), { tint: lamp, h: 1.9, fill: 0.53, lit: 0.52, power: 3.4 });
+      }
+      const a = Math.atan2(w - w0, z - z0), length = Math.hypot(w - w0, z - z0);
+      for (let j = 0; j < 2; j++) {
+        const t = j / 2;
+        b.add(box(4, 27, 1.7, 0.25), { tint: gun, at: [0.91 * (w0 + t * (w - w0)), -33, z0 + t * (z - z0)], rot: [0, a, 0] });
+      }
+      b.add(box(4, 3, length + 1, 0.48), { tint: steel, at: [(w0 + w) / 2 - 1, -18, (z + z0) / 2], rot: [0, a, 0] });
+    }
+  });
+  for (const j of [2, 3, 5, 6]) {
+    plates(b, roof, j, { p: [-455, -345], tint: steel, len: [15, 30], h: [0.23, 0.63], gap: 0.23, jitter: 0.13, rows: 2 });
+    plates(b, roof, j, { p: [-335, -72], tint: plate, len: [15, 33], h: [0.5, 1.4], gap: 0.4, jitter: 0.18, rows: 2 });
+  }
+  b.add(box(6, 60, 9, 1, { tx: 0.75 }), { tint: iron, at: [0, -38, -489] });
+  b.add(cylinder(2.3, 73, 14), { tint: steel, rot: [UP, 0, 0], at: [0, -56, -491] });
+  for (const z of [-346, -292, -224, 230, 285]) {
+    b.with(pose(0, z < 0 ? -96 : -124, z, Math.PI), () => turret(b, 22, { tint: plate, accent: ash, pitch: 0.3 }));
+  }
 }
 
-/** Enemy drone carrier: a castle gate on its side of the sky. Barred racks hang from the spine, full of waiting drones. */
-export function portcullis(b) {
-  b.tint = iron;
-  const Y = 118, f = (w, t, k) => oct(w, t, k, { side: 0.3, keel: 0.34, deck: 0.42, floor: 0.5 });
-  const spine = new Loft([at(-392, f(38, 40, 34), { y: Y }), at(-356, f(50, 52, 42), { y: Y }), at(-160, f(58, 58, 46), { y: Y }), at(80, f(61, 61, 48), { y: Y }), at(280, f(57, 57, 46), { y: Y }), at(356, f(46, 46, 38), { y: Y })], {
-    chamfer: 1.5, seed: 7, cuts: [-270, -40, 180], paint: (j) => (j === 0 || j === 4 ? { tint: soot, windows: 1 } : j === 1 || j === 3 ? { tint: iron, windows: 0.6 } : j === 2 ? { tint: gun } : { tint: soot, windows: 0.6 }),
-  });
-  b.add(spine.part());
-  for (let k = 0; k < 4; k++) greebleStrip(b, spine, 2, { p: [-376 + k * 182, -200 + k * 182], s: [0.08, 0.92], h: 9, cell: 16, tints: EMBERS, soot: 0.15, follow: true });
-  for (const j of [0, 4]) {
-    plates(b, spine, j, { p: [-386, 350], rows: [0, 0.32], s: [0.02, 0.98], len: [28, 66], gap: 2.8, h: [4, 8], draft: 1.1, tints: [plate, iron, shade(plate, 0.82)], skip: 0.05, bevel: 0.9, windows: 0.4 }); plates(b, spine, j, { p: [-386, 350], rows: [0.66, 1], s: [0.02, 0.98], len: [30, 70], gap: 2.8, h: [4, 9], draft: 1.1, tints: [plate, plate, oxide], skip: 0.05, bevel: 0.9, windows: 0.4 });
-    for (let k = 0; k < 3; k++) greebleStrip(b, spine, j, { p: [-376 + k * 240, -146 + k * 240], s: [0.35, 0.63], h: 4.6, cell: 11, tints: EMBERS, soot: 0.1, follow: true });
+function citadel(b) {
+  for (const [z, y, w, l, slope] of [[-342, 74, 32, 130, -0.24], [-223, 92, 53, 124, -0.1], [-101, 99, 69, 135, -0.03], [9, 105, 79, 105, -0.04]]) {
+    b.with(pose(0, y, z, slope), () => {
+      b.add(box(w + 8, 18, l, 3, { tx: 0.83, fx: 0.82 }), { tint: iron, windows: 0.89 });
+      b.with(pose(0, 8, 0), () => greebles(b, w * 0.86, l * 0.95, { h: 8, cell: 7 }));
+      b.add(box(w * 0.33, 8, l * 0.92, 1.2, { tx: 0.69 }), { tint: ash, at: [0, 13, 0] });
+    });
   }
-  for (const j of [1, 3]) plates(b, spine, j, { p: [-384, 348], rows: 3, s: [0.03, 0.97], len: [22, 58], gap: 2.6, h: [2, 6], draft: 1, tints: [oxide, plate, iron, iron], skip: 0.14, bevel: 0.7, windows: 0.3 });
-  for (const j of [5, 7]) plates(b, spine, j, { p: [-384, 348], rows: 2, s: [0.04, 0.96], len: [24, 60], gap: 2.8, h: [2, 6], draft: 1, tints: [iron, plate], skip: 0.12, bevel: 0.7, windows: 0.3 });
-
-  // The gate: nine barred frames, each bar ending in an armoured spike, tied by three rails.
-  const Z0 = -318, STEP = 76, N = 9, TOP = 92, RAIL = [14, -70, -154], X = 40;
+  tier(b, { y: 94, z: 197, w: 124, h: 44, l: 361, tint: iron, tx: 0.68, tz: 0.84 });
+  tier(b, { y: 136, z: 193, w: 93, h: 15, l: 265, tint: ash });
+  b.with(pose(0, 150, 194), () => greebles(b, 73, 223, { cell: 8, h: 10 }));
+  b.with(pose(0, 155, 184), () => vent(b, 35, 64, { n: 14, h: 3, tint: plate }));
+  const fin = [[232, 141], [260, 171], [283, 268], [315, 274], [321, 159], [345, 121], [285, 106]];
+  b.add(prism(fin, 28, 3.4), { tint: ash, windows: 0.83, rot: [0, UP, 0] });
   b.mirror(() => {
-    for (let k = 0; k < N; k++) {
-      const z = Z0 + k * STEP, low = -196 - (k % 2) * 18 - (k === 4 ? 22 : 0), H = TOP - low, stops = [[0, 1.5], [0.1, 1.05], [0.72, 0.95], [0.8, 1.35], [0.86, 1.1], [1, 0.03]];
-      const bar = new Loft(stops.map(([t, s]) => ({ p: t * H, o: [X, TOP - t * H, z], ax: [1, 0, 0], ay: [0, 0, 1], poly: oct(8.5 * s, 11.5 * s, 11.5 * s, { side: 0.5, keel: 0.5, deck: 0.5 }) })), { chamfer: 0.5, seed: 21 + k, paint: (j, p) => (p > H * 0.8 ? { tint: shade(FOE.steel, 0.8), metal: 0.9 } : { tint: j % 2 ? (k % 3 === 1 ? oxide : bronze) : iron, metal: j % 2 && k % 3 !== 1 ? 0.6 : 0, windows: j % 2 ? 0 : 0.7 }) });
-      b.add(bar.part()); for (const j of [0, 4]) plates(b, bar, j, { p: [H * 0.12, H * 0.71], rows: 1, s: [0.08, 0.92], len: [14, 30], gap: 1.8, h: [0.8, 2.2], draft: 1, tints: [plate, iron, shade(plate, 0.8)], skip: 0.12, bevel: 0.4, windows: 0.4 }); for (const j of [2, 6]) greebleStrip(b, bar, j, { p: [H * 0.12, H * 0.7], s: [0.14, 0.86], h: 2.6, cell: 8.5, tints: EMBERS });
-      for (let q = 0; q < 14; q++) glow(b, box(0.8, 9, 1.1, 0), ember, 4.6 * (1 - q / 24), { at: [X + 8.9, TOP - H * 0.16 - q * 15.5, z] }); b.socket(`spike${k}`, X, low, z);
+    b.add(prism([[261, 165], [288, 252], [306, 254], [310, 162]], 2.8, 0.6), { tint: oxide, at: [14, 0, 0], rot: [0, UP, 0] });
+    b.add(box(4, 112, 8, 0.5), { tint: steel, at: [15, 213, 313], rot: [0.04, 0, 0] });
+    for (const [x, y, z, h] of [[11, 92, -268, 42], [18, 97, -196, 28], [22, 101, -107, 51],
+      [22, 145, 98, 64], [13, 149, 138, 46], [32, 144, 226, 38], [11, 275, 296, 30]]) {
+      b.with(pose(x, y, z), () => mast(b, h, { r: h * 0.019, tint: steel, tip: lamp, arms: 2, spread: 0.12 }));
     }
-    for (const [i, y] of RAIL.entries()) {
-      const rail = new Loft([at(Z0 - 26, oct(6, 6, 6), { o: [X, y, Z0 - 26] }), at(Z0 - 14, oct(8, 9, 9), { o: [X, y, Z0 - 14] }), at(Z0 + (N - 1) * STEP + 14, oct(8, 9, 9), { o: [X, y, Z0 + (N - 1) * STEP + 14] }), at(Z0 + (N - 1) * STEP + 26, oct(6, 6, 6), { o: [X, y, Z0 + (N - 1) * STEP + 26] })], { chamfer: 0.5, seed: 41 + i, paint: (j) => ({ tint: j % 2 ? oxide : iron, windows: j % 2 ? 0 : 0.8 }) });
-      b.add(rail.part()); for (const j of [0, 4]) plates(b, rail, j, { p: [Z0 - 10, Z0 + (N - 1) * STEP + 10], rows: 1, s: [0.1, 0.9], len: [16, 34], gap: 1.8, h: [0.7, 1.8], draft: 1, tints: [plate, iron], skip: 0.2, bevel: 0.35 });
-      for (let k = 0; k < N; k++) b.add(box(24, 25, 29, 2.6, { wear: true }), { tint: bronze, metal: 0.7, at: [X, y, Z0 + k * STEP] }); // knuckles where bar and rail cross
-      for (let k = 0; k < 30; k++) glow(b, box(0.7, 1.4, 7, 0), lamp, 3.2, { at: [X + 8.4, y + 3, Z0 + 8 + k * 20] });
+    for (const [z, y, x] of [[-232, 94, 24], [-156, 97, 33], [-82, 96, 38], [106, 106, 59], [199, 107, 60], [278, 108, 59]]) {
+      b.add(cylinder(13, 15, 22, 1, 11), { tint: plate, at: [x, y, z], rot: [UP, 0, 0] });
+      b.with(pose(x, y + 6, z), () => turret(b, 15, { tint: ash, dark: gun, yaw: -1.04, accent: steel }));
     }
-    // Racks: two files of drones in every opening.
-    for (let c = 0; c < N - 1; c++) for (const [i, top] of [[0, TOP - 10], [1, RAIL[0]], [2, RAIL[1]]]) {
-      const z = Z0 + (c + 0.5) * STEP, bottom = RAIL[i]; if ((c * 3 + i) % 7 === 5) continue; // some have already launched
-      for (const e of [0.3, 0.68]) { const y = top + (bottom - top) * e; b.add(box(9, 3, STEP - 20, 0.6), { mat: 'mech', tint: gun, metal: 0.8, at: [X, y + 7, z] }); for (let q = 0; q < 5; q++) { const dz = z - 21 + q * 10.5; b.add(box(1.1, 5, 1.1, 0), { mat: 'mech', tint: gun, metal: 0.8, at: [X, y + 3.4, dz] }); if (!b.r.chance(0.12)) b.with(pose(X, y - 0.6, dz, 0, Math.PI / 2, 0), () => drone(b)); } glow(b, box(7, 0.5, STEP - 26, 0), [1, 0.36, 0.12], 1.6, { at: [X, y + 5.3, z] }); }
-    }
-    for (let k = 0; k < 6; k++) b.with(spine.frame(1, 0.4, -330 + k * 122, 4), () => turret(b, 14, { tint: plate, accent: oxide, dark: DARK, pitch: 0.06, yaw: -0.45 + k * 0.1 })); for (let k = 0; k < 9; k++) b.with(spine.frame(7, 0.4, -350 + k * 82, 3), () => turret(b, 6.5, { tint: iron, dark: DARK, yaw: 0.4 }));
-    // Gatehouse towers over the bow.
-    tier(b, { x: 25, y: 168, z: -312, w: 34, h: 56, l: 62, tx: 0.86, tz: 0.86, tint: soot, windows: 1 }); tier(b, { x: 25, y: 222, z: -312, w: 27, h: 40, l: 48, tx: 0.88, tz: 0.88, tint: iron, windows: 1 }); b.add(box(33, 8, 54, 1.4, { wear: true }), { tint: bronze, metal: 0.75, at: [25, 264, -312] });
-    for (const dz of [-20, 0, 20]) for (const dx of [-11, 11]) b.add(box(7, 10, 9, 1, { wear: true }), { tint: plate, at: [25 + dx, 272, -312 + dz] }); b.with(pose(25, 268, -312), () => mast(b, 52, { r: 0.6, arms: 3, tip: [1, 0.14, 0.05], spread: 0.12 }));
-    windowBand(b, [13.4, 240, -334.95], [36.6, 240, -334.95], [0, 1, 0.072], [0, 0.072, -1], 9, { tint: [1, 0.55, 0.22], power: 3.8, h: 5 });
-    b.with(spine.frame(0, 0.49, -384, 0), () => beacon(b, 0, 0.6, 0, [1, 0.12, 0.04], 2, { power: 18, strobe: 0.3 })); for (const [x, y, r] of [[25, 30, 15.5], [25, -14, 15.5]]) b.with(pose(x, Y + y, 350), () => nozzle(b, r, { petals: 22, color: exhaust, power: 10, plume: 6.5, lining: LINING, tint: BELL }));
-    for (const y of RAIL) b.with(pose(X, y, Z0 + (N - 1) * STEP + 24), () => nozzle(b, 6.4, { petals: 16, color: exhaust, power: 9, plume: 7, lining: LINING, tint: BELL }));
   });
-  // Ties across the gate, and the open launch lane down its middle.
-  for (let k = 0; k < N; k++) for (const y of RAIL) { b.add(box(66, 8, 9, 1, { wear: true }), { tint: iron, windows: 0.5, at: [0, y, Z0 + k * STEP] }); glow(b, box(40, 0.7, 1.6, 0), lamp, 2.8, { at: [0, y - 4.4, Z0 + k * STEP] }); }
-  b.add(box(40, 7, 640, 1.2), { mat: 'mech', tint: gun, metal: 0.7, at: [0, 70, -14] }); for (let k = 0; k < 44; k++) glow(b, box(24, 0.6, 2.6, 0), k % 2 ? ember : lamp, 3.2, { at: [0, 66.2, -326 + k * 14.5] });
+  for (const [y, z, w, h, l] of [[146, 82, 78, 21, 55], [271, 293, 36, 11, 44]]) {
+    wheelhouse(b, { at: [0, y, z], w, h, l, tx: 1.09, tz: 1.11, bevel: 1.3, tint: plate, from: h * 0.4, tall: 2.6, front: 15, side: 12, lamp });
+    tier(b, { y: y + h * 0.45, z, w: w * 1.15, h: 5, l: l * 1.17, tint: silver });
+  }
+}
 
-  // Command keep at the stern.
-  tier(b, { x: 0, y: 172, z: 236, w: 66, h: 40, l: 150, tx: 0.84, tz: 0.88, tint: soot, windows: 1 }); tier(b, { x: 0, y: 210, z: 232, w: 46, h: 42, l: 98, tx: 0.8, tz: 0.82, tint: iron, windows: 1 }); tier(b, { x: 0, y: 250, z: 228, w: 30, h: 36, l: 58, tx: 0.78, tz: 0.78, tint: soot, windows: 1 });
-  wheelhouse(b, { at: [0, 290, 226], w: 42, h: 11, l: 48, bevel: 1.6, tx: 0.92, tz: 0.86, tint: plate, from: 2.5, tall: 4, front: 16, side: 18, lamp: [1, 0.58, 0.25], power: 4.2 });
-  b.with(pose(0, 295.5, 228), () => { greebles(b, 30, 34, { h: 6, cell: 6, tints: EMBERS }); mast(b, 70, { r: 0.8, arms: 6, tip: [1, 0.14, 0.05], spread: 0.12 }); });
-  for (const y of [212, 252]) b.add(box(y < 230 ? 60 : 41, 2.6, y < 230 ? 132 : 82, 0.6), { tint: bronze, metal: 0.8, at: [0, y, y < 230 ? 234 : 230] });
-  b.add(box(84, 74, 14, 2.4, { tx: 0.8 }), { mat: 'mech', tint: gun, metal: 0.8, at: [0, Y + 4, 351] }); b.with(pose(0, Y + 8, 352), () => nozzle(b, 24, { petals: 28, color: exhaust, power: 11, plume: 6.5, lining: LINING, tint: BELL })); b.socket('engine', 0, Y + 8, 380);
-  b.add(cylinder(9, 40, 24, 1), { mat: 'mech', tint: bronze, metal: 0.95, at: [0, Y, -402] }); glow(b, card(11, 11), ember, 8, { at: [0, Y, -422.5], rot: [-Math.PI / 2, 0, 0] });
+export function portcullis(b) {
+  hull(b);
+  citadel(b);
+  b.mirror(() => {
+    for (const aft of [false, true]) for (const high of [false, true]) shoulder(b, aft, high);
+    docks(b);
+    for (const [x, y, z, r] of [[42, 25, 450, 31], [43, -56, 448, 24], [92, -18, 432, 17]]) {
+      b.add(cylinder(r * 1.56, 98, 32, 6, r * 1.29), { tint: plate, windows: 0.76, at: [x, y, z - 46] });
+      for (let i = 0; i < 3; i++) b.add(cylinder(r * 1.42, 4, 32, 0.8), { tint: i === 1 ? steel : gun, at: [x, y, z - 15 + i * 7] });
+      b.with(pose(x, y, z), () => nozzle(b, r, { petals: 22, tint: steel, color: exhaust, plume: 5.4 }));
+      b.socket('engine' + (b.mirrored ? 'L' : 'R') + x, x, y, z + 1.15 * r);
+    }
+  });
+}
+
+/** Cylindrical armour courses over the two flanks, with inset blue and yellow bands. */
+function shoulder(b, aft, high) {
+  const stations = aft
+    ? [[94, 94, 12], [107, 94, 24], [129, 99, 34], [208, 102, 35], [301, 99, 31], [371, 89, 28], [395, 85, 17]]
+    : [[-326, 72, 8], [-314, 78, 19], [-290, 83, 26], [-232, 92, 32], [-152, 99, 34], [-65, 98, 35], [-47, 98, 31], [-34, 96, 22]];
+  const raised = high ? (aft ? 59 : 52) : 0;
+  const rows = stations.map(([z, x, w]) => {
+    const y = (aft ? 14 : 10) + raised;
+    const station = z + (high && !aft ? 25 : 0);
+    const recess = (high ? 43 : 9) + (z < -212 ? (-212 - z) * 0.069 : 0);
+    return at(station, round(w * (high ? 1.71 : 1.29), w, w * 1.06, 24, 0.82), { o: [x - recess, y, station] });
+  });
+  const shell = new Loft(rows, { smooth: true, paint: (j, z) => ({
+    tint: !aft && z < -262 ? oxide : j < 2 || j > 18 ? iron : high ? upper : lower,
+  }) });
+  b.add(shell.part(), { metal: 0.29, gloss: 0.49 });
+  const end = rows.at(-1).p;
+  for (let j = 2; j < 13; j++) {
+    plates(b, shell, j, { tint: high ? upper : lower, p: [aft ? 124 : -218, end - 15], gap: 0.4, h: [0.46, 1.1], len: [20, 43], jitter: 0.14, metal: 0.42 });
+    if (!aft && !high) for (const [i, z] of [-303, -293, -284].entries()) {
+      const p = z;
+      b.add(hexa(shell.slab(j, 0, 1, p, p + (i ? 3.5 : 6), 1.2), 0.08), { tint: ochre });
+    }
+    for (const z of (aft ? [162, 249, 345] : [-186, -110, -75])) {
+      b.add(hexa(shell.slab(j, 0, 1, z, z + 3.5, 1.5), 0.1), { tint: iron, metal: 0.73 });
+    }
+  }
+}
+
+/** Recessed lateral drone docks in the break amidships. */
+function docks(b) {
+  b.add(box(26, 79, 134, 3.1, { tx: 0.83, tz: 0.89 }), { tint: gun, windows: 0.81, at: [100, 31, 34] });
+  b.add(box(3, 41, 98, 0.8), { tint: soot, at: [113, 31, 34] });
+  for (const d of [-1, 1]) {
+    b.add(box(30, 11, 128, 2), { tint: ash, at: [113, 31 + 26 * d, 34] });
+    glow(b, box(1.7, 1.4, 92), [0.5, 0.73, 1], 4.3, { at: [122, 31 + 20 * d, 34] });
+    b.with(pose(112, 31 + 34 * d, 34, 0, 0, UP), () => greebles(b, 9, 108, { cell: 5, h: 9 }));
+  }
+  for (const z of [-14, 10, 34, 58, 82]) {
+    b.add(box(10, 42, 2.6, 0.55), { tint: plate, at: [119, 31, z] });
+    for (const y of [19, 25, 31, 37, 43]) glow(b, box(1, 1.7, 0.8), lamp, 3, { at: [124, y, z] });
+  }
+  for (let i = 0; i < 4; i++) for (const y of [19, 31, 43]) {
+    b.add(box(10, 2, 17, 0.3), { tint: iron, at: [118, y, -2 + 24 * i] });
+    const x = 119, z = -2 + 24 * i;
+    b.add(box(2.2, 0.65, 10, 0.14), { tint: steel, at: [x, y + 3.3, z] });
+    b.add(cylinder(1, 2.6, 12), { tint: ash, at: [x, y + 3.84, z], rot: [0, UP, 0] });
+    for (const side of [-1, 1]) b.add(box(6, 4.7, 0.97, 0.33, { tz: 0.76 }), { tint: plate, at: [x, y + 3.3, z + side * 5] });
+    glow(b, box(0.29, 0.42, 1.33), FOE.ember, 4, { at: [x + 1.37, y + 3.9, z] });
+  }
 }

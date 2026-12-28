@@ -30,10 +30,10 @@ export class Swarm {
       const ship = ships.get(id), part = (k) => ship.group.children.find((m) => m.name === `${id}-${k}`), long = ship.radius * 2, many = (geometry, material, layer = LAYER.solid) => { const m = new THREE.InstancedMesh(geometry, material, ROOM); m.frustumCulled = false; m.count = 0; m.layers.set(layer); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); return m; };
       const hull = rewire(part('hull').material, none), mech = rewire(part('mech').material, none), plume = thinPlumes(ship.engines); const jets = many(plume.geometry, plume.material, LAYER.clear); jets.renderOrder = 6;
       const middle = [many(lighten(part('hull').geometry, long * 0.0055), hull), many(lighten(part('mech').geometry, long * 0.0055), mech), many(lighten(part('light').geometry, long * 0.002), this.lamps)], far = [many(roughen([part('hull').geometry, part('mech').geometry], this.reach.faces), hull, lite ? LAYER.clear : LAYER.solid)]; // on a phone these few pixels sit out the depth pass
-      const heroes = Array.from({ length: this.reach.heroes }, () => { const h = twin(ship); h.group.visible = false; h.throttle.value = 0.8; scene.add(h.group); return h; }), e = ship.engines, at = e.reduce((v, q) => v.add(P.fromArray(q.at)), new THREE.Vector3()).divideScalar(e.length), wide = Math.sqrt(e.reduce((n, q) => n + q.r * q.r, 0)) * 5.5;
-      this.kinds.set(id, { ship, heroes, middle, far, jets, at, wide, color: e[0].color, near: [] });
+      const heroes = Array.from({ length: this.reach.heroes }, () => { const h = twin(ship); h.group.visible = false; h.throttle.value = 0.8; scene.add(h.group); return h; });
+      this.kinds.set(id, { ship, heroes, middle, far, jets, near: [] });
     }
-    const g = new THREE.BufferGeometry(), n = 800; for (const [name, k] of [['position', 3], ['aColor', 3], ['aSize', 2]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage));
+    const g = new THREE.BufferGeometry(), n = 800 * Math.max(...SMALL.map((id) => ships.get(id).engines.length)); for (const [name, k] of [['position', 3], ['aColor', 3], ['aSize', 2]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage));
     this.glow = new THREE.Points(g, new THREE.ShaderMaterial({ ...GLOW, uniforms: { uPx: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); this.glow.frustumCulled = false; this.glow.layers.set(LAYER.clear); this.glow.renderOrder = 7; scene.add(this.glow);
   }
 
@@ -44,7 +44,17 @@ export class Swarm {
     for (const c of craft) {
       if (c.away) continue; S.center.copy(c.pos); S.radius = c.radius * 2.2; if (!this.frustum.intersectsSphere(S)) continue;
       const k = this.kinds.get(c.id), d = c.pos.distanceTo(eye); c.far = d; if (d < this.reach.full + c.radius * 2) { k.near.push(c); continue; } this.place(k, c, d);
-      if (d > 220 && lights < position.count) { P.copy(k.at).applyQuaternion(c.quat).add(c.pos).toArray(position.array, lights * 3); const away = Z.copy(c.pos).sub(eye).dot(c.vel) / (d * (c.vel.length() + 1e-6)); aColor.array.set(k.color, lights * 3); aSize.array[lights * 2] = k.wide; aSize.array[lights * 2 + 1] = (0.45 + 0.55 * Math.max(0, away)) * Math.min(1, (d - 220) / 260); lights++; }
+      if (d > 220) {
+        const away = Z.copy(c.pos).sub(eye).dot(c.vel) / (d * (c.vel.length() + 1e-6));
+        const gain = (0.45 + 0.55 * Math.max(0, away)) * Math.min(1, (d - 220) / 260);
+        // Keep the light on each actual nozzle, including the two separated bomber drives.
+        for (const engine of k.ship.engines) {
+          if (lights === position.count) break;
+          P.fromArray(engine.at).applyQuaternion(c.quat).add(c.pos).toArray(position.array, lights * 3);
+          aColor.array.set(engine.color, lights * 3); aSize.array[lights * 2] = engine.r * 5.5;
+          aSize.array[lights * 2 + 1] = gain; lights++;
+        }
+      }
     }
     for (const k of this.kinds.values()) {
       // The nearest few get a full model, and keep the same one from frame to frame.

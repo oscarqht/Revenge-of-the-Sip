@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { Craft } from './craft.js';
-import { BlockHull, BoxHull, feelers } from './hull.js';
+import { BlockHull, feelers } from './hull.js';
 import { CRUISERS, Traffic } from './traffic.js';
 
 const L = new THREE.Vector3(), N = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3();
 export const PILOTED = ['sirocco', 'mistral', 'zonda'];
 
-/** Collision shape of one ship: blocks for a large one, a single box for a small one. */
+/** One shared collision grid per class, with fewer cells for the small craft. */
 export function shapeOf(ship) {
   const solid = ship.group.children.filter((m) => /-(hull|mech|light)$/.test(m.name)).map((m) => m.geometry), large = CRUISERS.some((c) => c.id === ship.id);
-  return { radius: ship.radius, hull: large ? new BlockHull(solid, ship.box) : new BoxHull(ship.box), feelers: PILOTED.includes(ship.id) ? feelers(ship) : null };
+  return { radius: ship.radius, hull: new BlockHull(solid, ship.box, large ? 144 : 24), feelers: PILOTED.includes(ship.id) ? feelers(ship) : null };
 }
 
 /** The game without its picture: the player's ship, everyone else, and what happens when they meet. */
@@ -34,11 +34,12 @@ export class Flight {
   /** Move everything on by dt seconds. Returns the contacts made, each with its closing speed. */
   step(dt, stick) {
     const p = this.player, t = this.traffic, hits = []; t.update(dt, p);
-    const near = t.craft.filter((c) => !c.away && c.pos.distanceToSquared(p.pos) < 260 * 260), big = t.large.filter((c) => c.pos.distanceTo(p.pos) < c.radius * 1.3 + 80), n = Math.max(1, Math.ceil(dt * 120), Math.ceil((p.speed * dt) / 2.5));
+    const near = t.craft.filter((c) => !c.away && c.pos.distanceToSquared(p.pos) < 260 * 260), big = t.large.filter((c) => c.pos.distanceTo(p.pos) < c.radius * 1.3 + 80), n = Math.max(1, Math.ceil(dt * 120), Math.ceil((Math.max(p.speed, p.vel.length()) * dt) / this.feel.r));
     for (let k = 1; k <= n; k++) {
       p.step(dt / n, stick);
-      for (const c of big) this.meet(c, 0, hits);
-      for (const c of near) this.meet(c, dt * (1 - k / n), hits);
+      const ago = dt * (1 - k / n);
+      for (const c of big) this.meet(c, ago, hits);
+      for (const c of near) this.meet(c, ago, hits);
     }
     return hits;
   }

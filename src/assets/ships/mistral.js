@@ -7,7 +7,7 @@ import { barrel, canopy, cockpit, hoop, wing } from '../core/shapes.js';
 
 const { bone, chalk, lagoon, slate, dusk, steel, gun, ink } = ALLY;
 
-/** Allied interceptor: a needle nose through an annular intake, carried on a closed diamond of joined wings. */
+/** Allied interceptor: a narrow annular turbine with cranked delta wings and outward-canted rudders. */
 export function mistral(b) {
   b.tint = bone;
   const tub = (w, bottom) => [[w, -bottom * 0.45], [w, 0.3], [w - 0.13, -0.24], [-(w - 0.13), -0.24], [-w, 0.3], [-w, -bottom * 0.45], [-w * 0.6, -bottom], [w * 0.6, -bottom]];
@@ -43,32 +43,37 @@ export function mistral(b) {
   b.with(pose(0, 0.8, 0.2, 0.0), () => greebles(b, 0.42, 1.1, { h: 0.12, cell: 0.2 }));
   b.with(pose(0, -1.2, 2.0, Math.PI), () => greebles(b, 0.55, 2.6, { h: 0.12, cell: 0.24, soot: 0.25 }));
 
-  // Fin carrying the rear wing.
-  const fin = wing([{ o: [0, 1.12, 2.55], chord: 2.3, t: 0.17 }, { o: [0, 2.18, 3.9], chord: 1.55, t: 0.12 }], { up: [1, 0, 0], seed: 19, cuts: [0.95, 1.35], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p > 0.95 && p < 1.35 ? { tint: lagoon } : null) });
-  b.add(fin.part());
-  letter(b, fin, 2, 0.5, 0.52, '31', 0.42, { tint: slate, turn: Math.PI, lift: 0.006 }); letter(b, fin, 6, 0.5, 0.52, '31', 0.42, { tint: slate, turn: 0, lift: 0.006 });
-  beacon(b, 0, 2.24, 5.2, [1, 0.95, 0.9], 0.04, { strobe: 0.25, power: 30 });
-
   b.mirror((_, side) => {
-    const low = [{ o: [1.0, -0.34, 0.35], chord: 2.15, t: 0.24 }, { o: [2.8, 0.06, 1.55], chord: 1.42, t: 0.16 }, { o: [4.62, 0.46, 2.7], chord: 0.86, t: 0.1 }];
-    const front = wing(low, { seed: 23, cuts: [1.35, 1.75, 3.5], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p > 1.35 && p < 1.75 ? { tint: lagoon } : p > 3.5 ? { tint: slate } : j > 4 ? { tint: chalk } : null) });
-    b.add(front.part(), { wear: 1 });
-    plates(b, front, 2, { p: [0.4, 1.3], rows: 2, len: [0.35, 0.6], gap: 0.025, h: [0.01, 0.02], tints: [bone, shade(bone, 0.9)], worn: true }); plates(b, front, 2, { p: [1.85, 3.45], rows: 1, len: [0.45, 0.8], gap: 0.025, h: [0.01, 0.018], tint: bone, worn: true });
-    plates(b, front, 6, { p: [0.4, 3.4], rows: 1, len: [0.5, 0.9], gap: 0.03, h: [0.01, 0.02], tints: [chalk, dusk], worn: true });
-    const high = [{ o: [0.05, 2.12, 4.08], chord: 1.32, t: 0.13 }, { o: [2.4, 1.36, 3.5], chord: 1.02, t: 0.11 }, { o: [4.62, 0.62, 2.95], chord: 0.74, t: 0.08 }];
-    const back = wing(high, { seed: 29, cuts: [0.5, 2.6, 3.0], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p < 0.5 || (p > 2.6 && p < 3.0) ? { tint: bone } : { tint: lagoon }) });
-    b.add(back.part(), { wear: 1 }); plates(b, back, 2, { p: [0.6, 2.5], rows: 1, len: [0.5, 0.9], gap: 0.025, h: [0.008, 0.016], tint: lagoon, worn: true });
-    b.with(pose(4.72, 0.55, 3.1), () => {
-      b.add(new Loft([at(-1.25, round(0.09, 0.1, 0.1, 18)), at(-1.0, round(0.16, 0.18, 0.18, 18, 0.85)), at(0.75, round(0.19, 0.22, 0.22, 18, 0.8)), at(1.45, round(0.06, 0.07, 0.07, 18))], { smooth: true, seed: 37, cuts: [-0.55, -0.3], paint: (j, z) => (z > -0.55 && z < -0.3 ? { tint: lagoon } : z < -1 ? { tint: gun, metal: 1 } : null) }).part());
-      b.with(pose(0, 0, -1.15), () => barrel(b, 1.75, 0.042)); b.socket(side > 0 ? 'gunR' : 'gunL', 0, 0, -2.95);
-      beacon(b, 0.18, 0, 0.3, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.04, { power: 18, rot: [0, 0, -Math.PI / 2] });
+    // A broad leading-edge root, then a hard kink out to the raised wingtip.
+    const front = wing([
+      { o: [0.38, -0.19, -2.97], chord: 7.22, t: 0.53 },
+      { o: [1.6, -0.22, -0.22], chord: 4.73, t: 0.4 },
+      { o: [4.82, 0.34, 2.7], chord: 1.68, t: 0.16 },
+    ], { seed: 23, cuts: [1.5, 3.4, 4.72, 5.1, 6.36], paint: (j, p) => j === 4 ? { tint: steel, metal: 1 } : j === 3 || (p > 4.72 && p < 5.1) ? { tint: lagoon } : p > 6.36 ? { tint: slate } : j > 4 ? { tint: chalk } : null });
+    b.add(front.part());
+    for (const j of [2, 6]) plates(b, front, j, { p: [3.3, 6.3], rows: 2, len: [0.45, 0.88], gap: 0.03, h: [0.012, 0.024], tints: [chalk, bone, bone], worn: true });
+    b.with(front.frame(1, 0.47, 3.9, 0.02), () => vent(b, 0.65, 1.16, { h: 0.04, n: 7, tint: dusk }));
+    const fin = wing([
+      { o: [1.22, -0.04, 1.7], chord: 2.65, t: 0.25 },
+      { o: [2.23, 1.65, 3.86], chord: 1.24, t: 0.1 },
+      { o: [2.36, 1.87, 4.52], chord: 0.57, t: 0.075 },
+    ], { up: [0.86, -0.51, 0], seed: 29, cuts: [1.7, 2.13], paint: (j, p) => p > 2.13 ? { tint: lagoon } : p > 1.7 ? { tint: ALLY.red } : null });
+    b.add(fin.part());
+    letter(b, fin, 2, 0.45, 1.12, '31', 0.43, { tint: slate, turn: Math.PI, lift: 0.01 });
+    beacon(b, 2.32, 1.86, 4.76, ALLY.lamp, 0.04, { strobe: 0.25 });
+    b.with(pose(4.78, 0.34, 3.44), () => {
+      b.add(cylinder(0.15, 2.96, 18, 0.04, 0.21), { tint: lagoon });
+      b.add(cylinder(0.225, 0.44, 18), { mat: 'mech', tint: gun, metal: 0.7, at: [0, 0, 1.31] });
+      b.with(pose(0, 0, -1.32), () => barrel(b, 2.3, 0.05));
+      b.socket(side > 0 ? 'gunR' : 'gunL', 0, 0, -3.62);
+      beacon(b, 0.18, 0, 0.3, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.04, { rot: [0, 0, -Math.PI / 2] });
       b.with(pose(0, 0.18, 0.75), () => thruster(b, 0.15, { tint: chalk }));
     });
     // Chin guns faired into the nose.
     b.add(new Loft([at(-3.6, oct(0.05, 0.06, 0.06), { o: [0.33, -0.36, -3.6] }), at(-3.0, oct(0.12, 0.12, 0.13), { o: [0.38, -0.36, -3.0] }), at(-0.9, oct(0.13, 0.13, 0.14), { o: [0.52, -0.42, -0.9] })], { chamfer: 0.015, seed: 41 }).part(), { tint: dusk });
     b.with(pose(0.34, -0.36, -3.45), () => barrel(b, 1.5, 0.036));
     letter(b, body, 0, 0.6, -3.9, '31', 0.2, { tint: slate, turn: Math.PI / 2 });
-    strip(b, body, 0, 0.74, -2.1, 0.7, 0.04, [0.45, 1, 0.85]); strip(b, front, 2, 0.5, 2.6, 0.6, 0.035, [0.45, 1, 0.85]); chevrons(b, body, 0, 0.34, -1.55, 3, 0.12, ALLY.red); letter(b, body, 0, 0.42, -2.9, 'MISTRAL', 0.08, { tint: slate, turn: Math.PI / 2 });
+    strip(b, body, 0, 0.74, -2.1, 0.7, 0.04, [0.45, 1, 0.85]); strip(b, front, 2, 0.5, 5.62, 0.6, 0.035, [0.45, 1, 0.85]); chevrons(b, body, 0, 0.34, -1.55, 3, 0.12, ALLY.red); letter(b, body, 0, 0.42, -2.9, 'MISTRAL', 0.08, { tint: slate, turn: Math.PI / 2 });
     b.with(body.frame(0, 0.5, -2.2, 0), () => { for (let k = 0; k < 2; k++) b.add(tube([[-0.07, 0, k * 0.22], [-0.07, 0.04, k * 0.22], [0.07, 0.04, k * 0.22], [0.07, 0, k * 0.22]], 0.009, 6), { mat: 'mech', tint: steel, metal: 1 }); });
   });
   b.add(cylinder(0.16, 0.12, 18), { tint: ink, at: [0, -0.4, -4.4], rot: [Math.PI / 2, 0, 0] }); b.add(lathe([[0.13, 0], [0.12, 0.06], [0.07, 0.11], [0.0001, 0.125]], 18), { mat: 'glass', tint: [0.1, 0.3, 0.3], at: [0, -0.45, -4.4], rot: [Math.PI / 2, 0, 0] });

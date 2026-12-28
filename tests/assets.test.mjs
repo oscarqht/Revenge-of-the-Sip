@@ -46,6 +46,85 @@ for (const spec of FLEET) {
   });
 }
 
+test('every injector is visible through its nozzle from astern', () => {
+  for (const { id, group, engines } of ships.values()) {
+    for (const { at, dir, r } of engines) {
+      // Look just off the axis to clear the centre seam and stay inside the radial vanes.
+      const axis = new THREE.Vector3(...dir);
+      const origin = new THREE.Vector3(...at).addScaledVector(axis, 2 * r);
+      origin.x += 0.1 * r;
+      const direction = axis.clone().negate();
+      const visible = (from) => new THREE.Raycaster(from, direction, 0, 3 * r).intersectObject(group)[0]?.object.name;
+      assert.equal(visible(origin), id + '-light', `${id} injector blocked at ${at}`);
+      // Checking the centre alone misses a shroud or keel crossing the edge of a bell.
+      for (let i = 0; i < 8; i++) {
+        const radial = new THREE.Vector3(0, 1, 0).cross(axis).normalize().applyAxisAngle(axis, (i + 0.25) * Math.PI / 4);
+        const rim = new THREE.Vector3(...at).addScaledVector(axis, 2 * r).addScaledVector(radial, 0.4 * r);
+        assert.equal(visible(rim), id + '-light', `${id} off-axis injector blocked at ${at}`);
+      }
+    }
+  }
+});
+
+test('the crewed craft have distinct wing layouts with a socket at every nozzle', () => {
+  for (const [id, count] of [['sirocco', 4], ['mistral', 1], ['zonda', 2]]) {
+    const { engines, sockets } = ships.get(id);
+    assert.equal(engines.length, count);
+    const mounts = Object.entries(sockets).filter(([name]) => name.startsWith('engine'));
+    assert.equal(mounts.length, count);
+    for (const [, socket] of mounts) {
+      const jets = engines.filter(({ at: [x, y, z], r }) => Math.hypot(socket.x - x, socket.y - y) < 0.01 && socket.z > z && socket.z - z < 1.2 * r);
+      assert.equal(jets.length, 1, `${id} nozzle is attached to one drive`);
+    }
+  }
+  const strike = ships.get('sirocco'), bomber = ships.get('zonda');
+  for (const side of ['L', 'R']) {
+    const top = strike.sockets['gun' + side], lower = strike.sockets['gunLower' + side];
+    assert.ok(top.y > 2 && lower.y < -2 && Math.abs(top.x) > 7 && top.x === lower.x);
+  }
+  assert.ok(bomber.sockets.engineR.x - bomber.sockets.engineL.x > 10);
+  assert.ok(bomber.sockets.engineL.z - bomber.sockets.pilot.z > 19);
+});
+
+test('allied warships flare out from the bow', () => {
+  for (const id of ['tramontane', 'levanter', 'harmattan']) {
+    const s = ships.get(id), p = built.get(id).geometries.get('hull').attributes.position;
+    let bow = 0, stern = 0;
+    for (let k = 0; k < p.count; k++) {
+      const z = (p.getZ(k) - s.box.min.z) / s.size.z;
+      if (z < 0.22) bow = Math.max(bow, Math.abs(p.getX(k)));
+      if (z > 0.7) stern = Math.max(stern, Math.abs(p.getX(k)));
+    }
+    assert.ok(stern > bow * 2 && s.size.x > 0.6 * s.size.z, id);
+  }
+});
+
+test('the mothership surrounds its command globe with an open docking ring', () => {
+  const s = ships.get('hollow-crown'), { x, y, z } = s.size;
+  assert.ok(x > 1500 && z > 1500 && Math.abs(x - z) < z * 0.1 && y < x * 0.35);
+  const top = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0))
+    .intersectObject(s.group).find((hit) => hit.object.name.endsWith('-hull'))?.point.y;
+  for (const side of [-1, 1]) {
+    assert.ok(top(side * 94, 0) > 150, 'round core');
+    assert.ok(top(side * 168, 0) < 105, 'core curves away');
+    assert.equal(top(side * 340, 0), undefined, 'clear space around the core');
+    assert.ok(top(side * 660, 0) > 55 && top(side * 362, -600) > 55, 'ring and hangar arm');
+    assert.equal(top(side * 101, -588), undefined, 'open bow');
+  }
+});
+
+test('the droid escort, carrier, transport and winged fighters keep distinct proportions', () => {
+  const escort = ships.get('bardiche'), carrier = ships.get('portcullis'), lander = ships.get('ranseur');
+  assert.ok(escort.size.x > escort.size.z * 0.95 && escort.sockets.spinalGun.z < -escort.size.z * 0.25);
+  assert.ok(carrier.size.z > 3 * carrier.size.x && carrier.box.max.y > 2 * -carrier.box.min.y);
+  assert.ok(lander.size.x > 1.7 * lander.size.z && lander.engines.length === 4);
+  for (const id of ['billhook', 'caltrop']) {
+    const ship = ships.get(id), guns = Object.entries(ship.sockets).filter(([k]) => k.startsWith('gun'));
+    assert.equal(guns.length, id === 'caltrop' ? 4 : 2);
+    for (const [, p] of guns) assert.ok(Math.abs(p.x) > 0.35 * ship.size.x && p.z < 0, id);
+  }
+});
+
 test('sizes step up from drone to flagship with no gap wider than three and a half times', () => {
   const len = (id) => ships.get(id).size.z; for (const id of ['sirocco', 'mistral', 'billhook']) assert.ok(len(id) > 9 && len(id) < 18, `${id} ${len(id)}`);
   const order = ['caltrop', 'billhook', 'mistral', 'sirocco', 'zonda', 'tramontane', 'levanter', 'ranseur', 'bardiche', 'portcullis', 'harmattan', 'hollow-crown'].map(len);
@@ -76,6 +155,26 @@ test('fleet layouts never rescale a ship or let two collide', () => {
     arrange(); for (const s of ships.values()) { s.group.updateMatrixWorld(true); assert.deepEqual(s.group.scale.toArray(), [1, 1, 1]); }
     // Fighters drift by up to half a metre each while the formation is on screen.
     for (let a = 0; a < FLEET.length; a++) for (let b = a + 1; b < FLEET.length; b++) { const gap = clearance(ships.get(FLEET[a].id), ships.get(FLEET[b].id)); assert.ok(gap > 2, `${name}: ${FLEET[a].name} is ${gap.toFixed(1)} m from ${FLEET[b].name}`); }
+  }
+});
+
+test('the twelve hulls project separately from both default fleet cameras', () => {
+  for (const layout of [arrangeFormation, arrangeLineup]) {
+    const view = layout(ships, FLEET.map((s) => s.id));
+    const camera = new THREE.PerspectiveCamera(view.fov || 60, 1, 0.1, 40000);
+    camera.position.copy(view.target).addScaledVector(view.dir.clone().normalize(), view.dist || 18000);
+    camera.lookAt(view.target); camera.updateMatrixWorld();
+    const boxes = new Map(), point = new THREE.Vector3();
+    for (const [id, s] of ships) {
+      const bounds = new THREE.Box2();
+      s.group.updateMatrixWorld(true);
+      for (const geometry of built.get(id).geometries.values()) {
+        const p = geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) bounds.expandByPoint(point.fromBufferAttribute(p, i).applyMatrix4(s.group.matrixWorld).project(camera));
+      }
+      for (const [other, box] of boxes) assert.ok(!box.intersectsBox(bounds), `${layout.name} overlaps ${id} and ${other}`);
+      boxes.set(id, bounds);
+    }
   }
 });
 

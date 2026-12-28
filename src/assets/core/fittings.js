@@ -88,7 +88,7 @@ export function chevrons(b, loft, j, s, p, n, size, tint, lift = 0.005) {
 }
 
 /** Engine bell opening toward +z, with petals, lining, injector glow and a plume record. */
-export function nozzle(b, r, { depth = 1.15, petals = 16, tint = [0.33, 0.32, 0.31], lining = [0.16, 0.115, 0.09], color = [0.34, 0.62, 1], power = 10, plume = 7, throat = 0.35, plain = false } = {}) {
+export function nozzle(b, r, { depth = 1.15, petals = 16, tint = [0.33, 0.32, 0.31], lining = [0.16, 0.115, 0.09], color = [0.34, 0.62, 1], power = 10, plume = 7, throat = 0.45, plain = false } = {}) {
   const D = depth * r, seg = petals > 20 ? 48 : 32;
   b.add(lathe([[r * 0.7, -r * 0.62], [r * 1.12, -r * 0.55], [r * 1.2, -r * 0.42], [r * 1.2, -r * 0.05], [r * 1.12, r * 0.08], [r * 1.04, r * 0.1]], seg), { mat: 'mech', tint, metal: 0.85, soot: 0.15 });
   if (plain) b.add(lathe([[r * 1.06, 0], [r * 1.02, D * 0.8], [r * 0.99, D], [r * 0.93, D], [r * 0.9, D * 0.9]], seg), { mat: 'mech', tint, metal: 0.9, soot: 0.5 });
@@ -99,10 +99,12 @@ export function nozzle(b, r, { depth = 1.15, petals = 16, tint = [0.33, 0.32, 0.
       b.add(box(w * 0.24, r * 0.05, D * 0.62, r * 0.01), { mat: 'mech', tint: shade(tint, 0.7), metal: 0.9, soot: 0.3, at: [0, r * 1.085, D * 0.42], rot: [0.075, 0, 0] });
     });
   }
-  b.add(lathe([[r * 0.95, D * 0.98], [r * 0.9, D * 0.6], [r * 0.84, r * 0.12], [r * 0.7, -r * throat]], seg), { mat: 'mech', tint: lining, metal: 0.8, soot: 0.55 });
-  const z = -r * throat, hot = [0.55 + color[0] * 0.45, 0.55 + color[1] * 0.45, 0.55 + color[2] * 0.45];
-  glow(b, lathe([[r * 0.7, z], [r * 0.5, z]], seg), color, power * 0.5);
-  glow(b, lathe([[r * 0.5, z], [r * 0.24, z + r * 0.02]], seg), color, power);
+  // Recess the injector from the lip so a flush engine mount cannot cover it.
+  const z = D * (1 - throat);
+  b.add(lathe([[r * 0.95, D * 0.98], [r * 0.9, D * (1 - throat * 0.3)], [r * 0.84, D * (1 - throat * 0.6)], [r * 0.7, z]], seg), { mat: 'mech', tint: lining, metal: 0.8, soot: 0.55 });
+  const hot = [0.55 + color[0] * 0.45, 0.55 + color[1] * 0.45, 0.55 + color[2] * 0.45];
+  glow(b, lathe([[r * 0.7, z], [r * 0.5, z]], seg), color, power * 0.12);
+  glow(b, lathe([[r * 0.5, z], [r * 0.24, z + r * 0.02]], seg), color, power * 0.45);
   glow(b, lathe([[r * 0.24, z + r * 0.02], [0.0001, z + r * 0.05]], seg), hot, power * 1.6);
   b.add(lathe([[r * 0.53, z + r * 0.02], [r * 0.55, z + r * 0.07], [r * 0.49, z + r * 0.07], [r * 0.47, z + r * 0.02]], seg), { mat: 'mech', tint: lining, metal: 1 });
   for (let k = 0; k < 8; k++) b.with(pose(0, 0, 0, 0, 0, (k / 8) * Math.PI * 2), () => b.add(box(r * 0.035, r * 0.5, r * 0.09, 0), { mat: 'mech', tint: lining, metal: 1, at: [0, r * 0.47, z + r * 0.06] }));
