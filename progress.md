@@ -66,3 +66,9 @@ Original prompt: can you add an in-game button to switch
 
 - Added a flight button, the M key, a touch button and a pause menu entry. The page reloads into the other version and takes off from the start point in the same ship and view. The view passes through sessionStorage and is read once.
 - M avoids the flying keys, so a slip does not end the flight. The mouse is captured in flight, so mouse players use M or the pause menu.
+
+## Cartoon flight audio
+
+- The two approved Seedance 2.5 clips supplied a 15-second swing loop and the effects for the breakfast ships. The flight mixer now loads the selected version’s sounds on takeoff. Serious retains the original recordings.
+- Cartoon collisions play one rebound per impact, with a half-second cooldown for repeated contacts. The existing mixer adjusts the engines, boost and passing ships during play.
+- Both pages built. All 79 unit tests and 64 version checks passed on the offline build. In desktop Chrome and touch emulation, verified playback, boost, collisions, pause, mute and resume. Switching versions restored the right score and preserved mute. A 17-second recording is in outputs/cartoon-audio/flight-mix.m4a.

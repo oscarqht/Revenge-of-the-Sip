@@ -1,4 +1,9 @@
 import { silhouette } from '../../showroom/icons.js';
+import scoreUrl from '../sounds/score.m4a?inline';
+import engineUrl from '../sounds/engine.m4a?inline';
+import capitalUrl from '../sounds/capital.m4a?inline';
+import washUrl from '../sounds/wash.m4a?inline';
+import ignitionUrl from '../sounds/ignition.m4a?inline';
 import css from './style.css?inline';
 import { World } from './world.js';
 
@@ -7,6 +12,7 @@ const MANNER = { sirocco: 'Balanced', mistral: 'Fast and nimble', zonda: 'Heavy 
 /** The original fleet: plated warships under a hard sun. */
 export default {
   World, css, theme: '#05070a', opening: 'Preparing materials',
+  sounds: { scoreUrl, engineUrl, capitalUrl, washUrl, ignitionUrl },
   manner: (id) => MANNER[id], type: (ship) => ship.spec.type,
   /** Lanes keep moving behind the ship while the player chooses. */
   liveMenu: true,
