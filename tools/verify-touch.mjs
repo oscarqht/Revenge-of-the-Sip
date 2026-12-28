@@ -18,11 +18,20 @@ const turned = (a, b) => Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.
 const lean = async (dx, dy, ms, keep = false) => { const s = await middle('#stick > div'), a = await now(); await put(1, s); await slide(1, { x: s.x + dx * s.w * 0.4, y: s.y - dy * s.w * 0.4 }); await wait(ms); const b = await now(); if (!keep) await take(1); return [a, b]; };
 const back = async () => { await tap(key('Escape')); await wait(200); await page.locator('#again').tap(); await wait(900); };
 
+const checkCourse = async (label, ms) => {
+  const a = await now(); await wait(ms); const b = await now();
+  check(`Releasing the stick after ${label} centres it and keeps the flight direction`, b.x === 0 && b.y === 0 && b.time > a.time && Math.abs(b.pitch - a.pitch) < 1e-6 && Math.abs(turned(a, b)) < 1e-6, `heading ${deg(b.heading)}, pitch ${deg(b.pitch)}`);
+};
+
 say('Choosing and flying with thumbs'); let s = await now(); check('A touch device gets thumb controls and no key hints', s.touch && s.screen === 'choose' && (await page.locator('.by-key:visible').count()) === 0);
 for (const name of ['Mistral', 'Zonda', 'Sirocco']) { await page.locator('.ship', { hasText: name }).tap(); await wait(350); check(`${name} can be picked by tapping`, (await page.locator('#fly').textContent()) === `Fly ${name}`); }
 await page.locator('#fly').tap(); await wait(1300); s = await now(); check('Fly takes off, with the stick and buttons on screen', s.screen === 'fly' && (await page.locator('#stick > div').isVisible()) && (await page.locator('#touch button:visible').count()) === 6);
-let [a, b] = await lean(0, 1, 900); check('Stick up climbs', b.pitch > 0.3, deg(b.pitch)); await wait(1500); s = await now(); check('Letting go centres the stick and levels the ship', s.x === 0 && s.y === 0 && Math.abs(s.pitch) < 0.1, deg(s.pitch)); [a, b] = await lean(0, -1, 900); check('Stick down dives', b.pitch < -0.3, deg(b.pitch)); await wait(1200);
-[a, b] = await lean(-1, 0, 1000); check('Stick left banks and turns to port', turned(a, b) < -0.2 && b.bank < -0.6, deg(turned(a, b))); await wait(900); [a, b] = await lean(1, 0, 1000); const full = b.bank; check('Stick right banks and turns to starboard', turned(a, b) > 0.2 && full > 0.6, deg(turned(a, b))); await wait(900); [a, b] = await lean(0.5, 0, 1000); check('Half a lean makes a gentler bank', b.bank > 0.2 && b.bank < full * 0.7, `${deg(b.bank)} against ${deg(full)}`); await back();
+let [a, b] = await lean(0, 1, 900); check('Stick up climbs', b.pitch > 0.3, deg(b.pitch)); await checkCourse('a climb', 1500);
+await back();
+[a, b] = await lean(0, -1, 900); check('Stick down dives', b.pitch < -0.3, deg(b.pitch)); await checkCourse('a dive', 1200);
+[a, b] = await lean(-1, 0, 1000); check('Stick left banks and turns to port', turned(a, b) < -0.2 && b.bank < -0.6, deg(turned(a, b))); await checkCourse('a left turn', 900);
+[a, b] = await lean(1, 0, 1000); const full = b.bank; check('Stick right banks and turns to starboard', turned(a, b) > 0.2 && full > 0.6, deg(turned(a, b))); await checkCourse('a right turn', 900);
+[a, b] = await lean(0.5, 0, 1000); check('Half a lean makes a gentler bank', b.bank > 0.2 && b.bank < full * 0.7, `${deg(b.bank)} against ${deg(full)}`); await back();
 
 [a, b] = await lean(-1, 0.4, 500, true); await put(2, await middle(key('ShiftLeft'))); await wait(1200); s = await now(); check('Two thumbs at once: steering and Boost together', s.boosting && s.bank < -0.6 && s.x < -0.8 && s.speed > b.speed + 30, `${b.speed.toFixed(0)} to ${s.speed.toFixed(0)} m/s while banked ${deg(s.bank)}`);
 await slide(2, await middle(key('Space')), 8); await wait(700); let t = await now(); check('A thumb can slide from Boost to Brake while the other still steers', t.braking && !t.boosting && t.speed < s.speed - 30 && t.x < -0.8, `${s.speed.toFixed(0)} to ${t.speed.toFixed(0)} m/s`); await take(2); await wait(150); t = await now(); check('Lifting one thumb leaves the other steering', !t.braking && t.x < -0.8);

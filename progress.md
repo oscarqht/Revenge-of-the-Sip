@@ -29,3 +29,10 @@ Keep all twelve original names and links, three piloted craft and Captain Kopi c
 - Both production pages built. All 71 tests, 101 showroom checks, 77 desktop flight checks and 40 Chrome touch checks passed. The formation and line-up fit at 17 viewport sizes. The one-hour traffic simulation and 2,058 boost approaches found no hull penetrations.
 - Republished both existing here.now sites. The published files matched the tested builds byte for byte. Opened the live Bardiche views and switched between chase and cockpit in desktop Chrome and touch emulation.
 - The 23.73 s recording in outputs/bardiche/bardiche-flyby.mp4 uses scripted flight controls. Results are in outputs/bardiche/verification.txt.
+
+## Holding a flight direction
+
+- Reproduced the drift in all three craft. After a 0.6 s climbing right turn, Sirocco lost its 30.5° climb and turned another 13.8° over the next two seconds.
+- The first fix held the nose steady but Zonda was slow to reverse a turn while its wings were banked. Separated turn and pitch rates from the roll animation. Each axis stops on release, and neutral stick aligns travel with the nose. Mouse aim picks up the current angle on each axis. Boundary and collision assists remain active.
+- Confirmed the two new release tests failed on the original controls. The final build passed all 73 tests, 91 desktop flight checks, 43 Chrome touch checks and 2,880 simulated releases across eight frame rates.
+- Opened outputs/direction-hold/flight.html offline. All three craft held course across view changes and pause/resume using keys, the touch stick and the fallback mouse cursor. The short before/after recording in outputs/direction-hold/flight-comparison.mp4 uses the same keyboard sequence in both builds. The telemetry overlay only appears in the recording.
