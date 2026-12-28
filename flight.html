@@ -4,16 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Captain Kopi: Revenge of the Sip</title>
-<meta name="description" content="Pick a small ship and fly through busy traffic above the city planet Tessera.">
+<meta name="description" content="Fly Captain Kopi above the city planet Tessera. Choose the serious or the cartoon version.">
 <meta name="theme-color" content="#05070a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070a'/%3E%3Cpath d='M6 10h17v7a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7z' fill='%23f1ebdf'/%3E%3Cpath d='M23 12h2a3 3 0 0 1 0 7h-2' fill='none' stroke='%23f1ebdf' stroke-width='2.4'/%3E%3Cpath d='M8.5 14h12v3a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z' fill='%23f4a63e'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="view" tabindex="0" aria-label="Flight view above the city planet Tessera"></canvas>
 
+<main class="versions" id="versions" hidden>
+  <header><h1>Captain Kopi: Revenge of the Sip</h1><p>Choose a version</p></header>
+  <button class="version serious" id="serious" type="button"><img src="/src/flight/serious/cover.jpg" alt=""><span><b>Serious</b><small>Armoured warships over a city planet</small></span></button>
+  <button class="version cartoon" id="cartoon" type="button"><img src="/src/flight/cartoon/cover.jpg" alt=""><span><b>Cartoon</b><small>Spoon fighters against the Dessert Raiders</small></span></button>
+</main>
+
 <form class="choose" id="choose" aria-labelledby="title" hidden>
-  <h1 id="title">Captain Kopi: <span>Revenge of the Sip</span></h1>
-  <fieldset><legend>Choose your ship</legend><div id="ships"></div></fieldset>
+  <h1 id="title" aria-label="Captain Kopi: Revenge of the Sip">
+    <svg class="badge" viewBox="0 0 138 114" aria-hidden="true" fill="none" stroke="#281332" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#ffcb38" d="M44 55 4 38l13 24 13 4-9 4 29 13m49-28 35-17-12 24-13 4 8 4-27 13"/>
+      <path fill="#fffcdd" d="M97 41c30-14 27 17 1 25l-8-8c15 0 23-15 7-9z"/>
+      <path fill="#fff8df" d="M30 39q3 46 38 46t34-46"/>
+      <ellipse fill="#fff8df" cx="66" cy="39" rx="36" ry="12"/>
+      <ellipse fill="#893d23" stroke-width="0" cx="66" cy="41" rx="29" ry="7"/>
+      <path d="M48 59v4m36-4v4m-25-1q7 10 15 0" stroke-width="5.5"/>
+      <path d="M34 76q33 13 66 0L91 90H45z" fill="#4ee3bf"/>
+      <path d="M19 82q48 17 96 0c-13 32-80 32-96 0z" fill="#ff4453"/>
+      <path d="M56 21c-8-8 9-8 2-16m14 14c-4-6 7-7 4-14" stroke="#fff4dc" stroke-width="4"/>
+    </svg>
+    <strong>Captain <em>Kopi</em></strong>
+    <span>Revenge of the Sip</span>
+  </h1>
+  <fieldset><legend>Choose your ship</legend><div class="list"><div id="ships"></div><button class="swap" id="swap" type="button">Change version</button></div></fieldset>
   <dl id="facts" aria-live="polite"></dl>
   <button class="go" id="fly" type="submit"></button>
 </form>
@@ -24,26 +44,35 @@
   <div class="gauges">
     <svg class="cup" id="cup" viewBox="0 0 64 56" role="img" aria-label="Boost">
       <defs><clipPath id="bowl"><path d="M8 7h38v15a17 17 0 0 1-17 17h-4A17 17 0 0 1 8 22z"/></clipPath></defs>
-      <g clip-path="url(#bowl)"><rect class="kopi" id="kopi" x="8" y="7" width="38" height="32"/></g>
+      <g clip-path="url(#bowl)">
+        <rect class="cartoon" fill="#fff8e5" x="8" y="7" width="38" height="32"/>
+        <rect class="kopi" id="kopi" x="8" y="7" width="38" height="32"/>
+      </g>
+      <g class="cartoon" fill="none" stroke="#291233" stroke-width="2.4" stroke-linecap="round">
+        <path class="eyes" d="M17 19v3m20-3v3"/>
+        <path class="squint" d="M14 19l5 2-5 2m26-4-5 2 5 2"/>
+        <path d="M23 23q4 6 8 0"/>
+      </g>
       <path class="line" d="M6.5 5.5h41V22A18.5 18.5 0 0 1 29 40.5h-4A18.5 18.5 0 0 1 6.5 22zM47.5 11H51a7 7 0 0 1 0 14h-3.7M3 47.5h48"/>
     </svg>
     <div class="speed"><b id="speed">0</b><span>m/s</span></div>
     <div class="power"><span id="powerLabel">Power</span><div class="track" id="power" role="meter" aria-labelledby="powerLabel" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="value" id="powerValue"></span></div>
   </div>
+  <button class="other by-key" id="flip" type="button"><span data-other="version"></span><kbd>M</kbd></button>
   <dl class="keys by-key">
     <div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd id="climbKeys">Climb, dive</dd></div><div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Turn</dd></div><div><dt><kbd>E</kbd><kbd>Q</kbd></dt><dd>Power</dd></div><div><dt><kbd>Shift</kbd></dt><dd>Boost</dd></div><div><dt><kbd>Space</kbd></dt><dd>Brake</dd></div><div><dt><kbd>C</kbd></dt><dd>View</dd></div><div><dt><kbd>R</kbd></dt><dd>Reset</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Pause</dd></div>
   </dl>
   <div class="thumbs by-thumb" id="touch">
     <div class="stick" id="stick" aria-hidden="true"><div><i></i></div></div>
     <div class="pad"><button type="button" data-key="KeyQ" aria-label="Less power">Power<b>−</b></button><button type="button" data-key="KeyE" aria-label="More power">Power<b>+</b></button><button type="button" data-key="Space">Brake</button><button type="button" data-key="ShiftLeft">Boost</button></div>
-    <div class="corner"><button type="button" data-key="KeyC">View</button><button type="button" data-key="Escape" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z"/></svg></button></div>
+    <div class="corner"><button type="button" data-key="KeyC">View</button><button type="button" data-key="Escape" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h3.5v14H5zM11.5 3H15v14h-3.5z"/></svg></button><button type="button" data-key="KeyM" data-other="name"></button></div>
   </div>
 </div>
 
 <section class="pause" id="pause" role="dialog" aria-modal="true" aria-labelledby="pauseTitle" hidden>
   <div class="card">
     <h2 id="pauseTitle">Paused</h2>
-    <div class="acts"><button class="go" id="resume" type="button">Resume</button><button id="restart" type="button">Restart</button><button id="change" type="button">Change ship</button><button class="by-thumb" id="again" type="button">Back to the start point</button></div>
+    <div class="acts"><button class="go" id="resume" type="button">Resume</button><button id="restart" type="button">Restart</button><button id="change" type="button">Change ship</button><button id="flipPaused" type="button" data-other="switch"></button><button class="by-thumb" id="again" type="button">Back to the start point</button></div>
     <label class="switch"><input type="checkbox" id="invert"> <span>Invert vertical controls <small class="by-key">S climbs, W dives</small><small class="by-thumb">stick down climbs</small></span></label>
     <table class="by-key">
       <caption>Controls</caption>
@@ -55,6 +84,7 @@
       <tr><th><kbd>Space</kbd></th><td>Brake</td></tr>
       <tr><th><kbd>C</kbd></th><td>Chase or cockpit view</td></tr>
       <tr><th><kbd>R</kbd></th><td>Back to the start point</td></tr>
+      <tr><th><kbd>M</kbd></th><td>Switch version</td></tr>
       <tr><th><kbd>Esc</kbd></th><td>Pause and resume</td></tr>
     </table>
     <table class="by-thumb">
@@ -67,7 +97,7 @@
   </div>
 </section>
 
-<div class="loading" id="loading" role="status"><p id="step">Preparing materials</p><div class="track"><i id="fill"></i></div></div>
+<div class="loading" id="loading" role="status" hidden><p id="step"></p><div class="track"><i id="fill"></i></div></div>
 <script type="module" src="/src/flight/main.js"></script>
 </body>
 </html>

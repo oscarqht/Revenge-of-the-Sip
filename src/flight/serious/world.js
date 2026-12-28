@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { AssetKit, assembleShip, createStars, FLEET, LAYER, Planet } from '../assets/index.js';
-import { fitDistance, ORBIT, outline } from '../showroom/stage.js';
-import { Flight, PILOTED, shapeOf } from './flight.js';
-import { lighten, simplifierReady } from './lighter.js';
+import { AssetKit, assembleShip, createStars, FLEET, LAYER, Planet } from '../../assets/index.js';
+import { fitDistance, ORBIT, outline } from '../../showroom/stage.js';
+import { Flight, PILOTED, shapeOf } from '../flight.js';
+import { lighten, simplifierReady } from '../lighter.js';
+import { SERIOUS } from '../traffic.js';
 import { Picture, SEAT } from './picture.js';
 import { Swarm } from './swarm.js';
 import { twin } from './twin.js';
@@ -44,7 +45,7 @@ export class World {
     const pm = new THREE.PMREMGenerator(this.renderer); this.sky = pm.fromScene(sky, 0, 0.1, 100, { size: 256 }); this.scene.environment = this.sky.texture; pm.dispose(); u.uSunDisc.value = 1;
   }
   buildTraffic(shapes) {
-    this.flight = new Flight(shapes); this.swarm = new Swarm(this.ships, this.scene, this.renderer, this.lite); this.fleet = new Map(PILOTED.map((id) => [id, this.ships.get(id)])); for (const s of this.fleet.values()) { s.points = outline(s, 72); this.scene.add(s.group); }
+    this.flight = new Flight(shapes, SERIOUS); this.swarm = new Swarm(this.ships, this.scene, this.renderer, this.lite); this.fleet = new Map(PILOTED.map((id) => [id, this.ships.get(id)])); for (const s of this.fleet.values()) { s.points = outline(s, 72); this.scene.add(s.group); }
     // Large ships of one class share their plates. Each has a lighter copy of its geometry for when the difference is under a pixel.
     const used = new Set(), light = new Map(); this.large = this.flight.traffic.large.map((c) => {
       const first = this.ships.get(c.id), ship = used.has(c.id) ? twin(first) : first; used.add(c.id); if (!light.has(c.id)) light.set(c.id, new Map(first.group.children.filter((m) => /-(hull|mech|light)$/.test(m.name)).map((m) => [m.name, lighten(m.geometry, first.radius * 0.0045)])));

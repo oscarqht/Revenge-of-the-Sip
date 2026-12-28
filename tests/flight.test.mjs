@@ -7,7 +7,7 @@ import { Flight, PILOTED, shapeOf } from '../src/flight/flight.js';
 import { lighten, roughen, simplifierReady } from '../src/flight/lighter.js';
 import { Pace } from '../src/flight/pace.js';
 import { lean } from '../src/flight/touch.js';
-import { VIEWS } from '../src/flight/world.js';
+import { VIEWS } from '../src/flight/serious/world.js';
 import { CRUISERS, SMALL } from '../src/flight/traffic.js';
 
 const kit = new AssetKit({ textureSize: 64 }), ships = new Map(FLEET.map((s) => [s.id, assembleShip(s, kit)])), shapes = new Map([...ships].map(([id, s]) => [id, shapeOf(s)]));

@@ -1,5 +1,5 @@
-import { frame } from '../assets/core/materials.js';
-import { Pipeline } from '../showroom/pipeline.js';
+import { frame } from '../../assets/core/materials.js';
+import { Pipeline } from '../../showroom/pipeline.js';
 
 /** Layers for the player's own ship while seen from its seat: hull and fittings, then glass. */
 export const SEAT = { solid: 4, clear: 5 };

@@ -1,0 +1,44 @@
+/* The first screen: one half of the window for each version. Everything after it is styled by the version itself. */
+[hidden] { display: none !important; }
+body { margin: 0; background: #05070a; }
+.versions { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr 1fr; font-family: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+.versions header { position: absolute; z-index: 1; inset: 0 0 auto; padding: max(28px, env(safe-area-inset-top, 0px)) 20px 72px; text-align: center; pointer-events: none; background: linear-gradient(#04060acc, transparent); }
+.versions h1 { margin: 0; font-size: clamp(20px, 2.4vw, 34px); line-height: 1.1; font-weight: 720; font-stretch: 114%; letter-spacing: -0.015em; }
+.versions header p { margin: 6px 0 0; font-size: clamp(15px, 1.2vw, 18px); }
+.version { position: relative; overflow: hidden; margin: 0; padding: 0; border: 0; font: inherit; color: inherit; text-align: left; background: #11101c; cursor: pointer; touch-action: manipulation; }
+.version + .version { border-left: 3px solid #05070a; }
+.version img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.version > span { position: absolute; inset: auto 0 0; padding: 110px clamp(18px, 3.4vw, 56px) max(clamp(22px, 4.4vh, 52px), env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, #04060ae6 62%); }
+.version b { display: block; font-size: clamp(34px, 5vw, 76px); line-height: 1; font-weight: 700; font-stretch: 118%; letter-spacing: -0.03em; }
+.version small { display: block; margin-top: 10px; font-size: clamp(15px, 1.25vw, 19px); line-height: 1.35; }
+.version.cartoon > span { background: linear-gradient(transparent, #211637f0 62%); }
+.version.cartoon b { width: max-content; font-weight: 950; color: #ffcf40; text-transform: uppercase; transform: skewX(-9deg); transform-origin: left bottom; -webkit-text-stroke: 0.16em #25112f; paint-order: stroke fill; }
+.version::after { content: ''; position: absolute; inset: 0; border: 5px solid transparent; pointer-events: none; transition: border-color 0.15s; }
+.version:focus-visible { outline: none; }
+.version:focus-visible::after { border-color: #fff; }
+@media (hover: hover) { .version:hover img { transform: scale(1.04); } .version:hover::after { border-color: #ffffffb0; } }
+@media (max-aspect-ratio: 1/1) {
+  .versions { grid-template: 1fr 1fr / 1fr; }
+  .version + .version { border-left: 0; border-top: 3px solid #05070a; }
+  .version > span { padding-top: 70px; }
+}
+@media (max-height: 500px) { .versions header { padding-top: 14px; } .version > span { padding-block: 60px 16px; } .version small { margin-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { .version img, .version::after { transition: none; } }
+
+/* The way back, beside the list of ships. */
+.choose .list { position: relative; }
+.choose .swap { position: absolute; right: -6px; bottom: 100%; min-height: 44px; padding: 0 6px; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; color: var(--bone); }
+/* Short windows hide the list's heading, so the button moves to the free corner beside the ship. */
+@media (max-height: 530px) and (min-aspect-ratio: 1/1) { .choose .swap { position: fixed; bottom: auto; top: max(6px, var(--st)); right: max(12px, var(--sr)); } }
+@media (max-aspect-ratio: 1/1) { .choose legend { margin-inline: 4px auto; } }
+
+/* Switching in flight: a button in the top corner, under View and Pause on a touchscreen. */
+.display .other { position: absolute; top: 24px; right: var(--edge); min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 10px; border-radius: 22px; background: rgb(9 12 16 / 0.6); font-size: 15px; font-weight: 580; pointer-events: auto; }
+@media (hover: hover) { .display .other:hover { background: rgb(9 12 16 / 0.85); } }
+[data-screen='pause'] .display .other { visibility: hidden; }
+.acts #flipPaused { grid-column: 1 / -1; }
+.corner { flex-wrap: wrap; justify-content: flex-end; width: 150px; }
+@media (max-aspect-ratio: 1/1) { .touch .display .notice { top: calc(max(18px, var(--st)) + 118px); } }
+@media (max-width: 760px) { body:not(.touch) .display .notice { top: 80px; } }
+/* A phone on its side has no height to spare in the pause menu, and its switch is on the flight screen anyway. */
+@media (max-height: 500px) { .touch .acts #flipPaused { display: none; } }
