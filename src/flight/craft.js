@@ -2,12 +2,17 @@ import * as THREE from 'three';
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils, ease = (rate, dt) => 1 - Math.exp(-rate * dt), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// Build up steering smoothly, drop the old rate as soon as an axis is released or reversed.
+function steer(rate, target, response, dt) {
+  return lerp(rate * target > 0 ? rate : 0, target, ease(response, dt));
+}
+
 /**
  * How each ship answers the controls. Speeds are metres a second, angles are radians.
  *   top, surge     speed at full power, and what boost adds
  *   pull, brakes   how briskly speed follows the power setting, and how hard the brakes bite
  *   turn, roll     fastest turn, and how quickly a bank comes on
- *   climb, nose    steepest climb or dive, and how fast the nose moves toward it
+ *   climb, nose    steepest climb or dive, and maximum pitch rate
  *   grip           how soon the ship travels where the nose points; a low figure slides wide
  *   weight         share of speed kept after touching another ship
  */
@@ -21,7 +26,7 @@ export const AREA = { soft: 5200, hard: 7000, softY: 1700, hardY: 2900 };
 const BANK = 1.12, E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), READY = 0.12;
 
 /**
- * Assisted flight, after Captain Kopi: hold a bank to turn, let go and the ship rolls level.
+ * Releasing the stick holds the nose on course while the wings roll level.
  * Heading 0 faces -Z and grows to starboard. Nothing here needs a screen.
  */
 export class Craft {
@@ -33,10 +38,10 @@ export class Craft {
   }
   point() { this.quat.setFromEuler(E.set(this.pitch, -this.heading, -this.bank)); this.fwd.set(0, 0, -1).applyEuler(E); }
 
-  /** Heading the ship will settle on if the stick is let go now. */
-  ahead() { return this.heading + (this.turning * 1.1) / this.how.roll; }
-  /** Stick position that brings the nose round to a heading and a climb. */
-  toward(heading, pitch) { return { x: clamp((wrap(heading - this.ahead()) * 2.6) / this.how.turn, -1, 1), y: clamp(pitch / this.how.climb, -1, 1) }; }
+  /** Steer the mouse mark, boundary assist and collision recovery by the angle left to go. */
+  toward(heading, pitch) {
+    return { x: clamp(wrap(heading - this.heading) * 2.6 / this.how.turn, -1, 1), y: clamp((pitch - this.pitch) * 2.6 / this.how.nose, -1, 1) };
+  }
 
   /** @param {{ x: number, y: number, power: number, boost: boolean, brake: boolean }} stick x to starboard, y up; both and power run from -1 to 1 */
   step(dt, stick) {
@@ -49,12 +54,18 @@ export class Craft {
     this.boosting = !!stick.boost && !stick.brake && !this.spent && this.charge > 0 && this.edge < 0.5; this.charge = clamp(this.charge + (this.boosting ? -dt / h.boost : dt / h.refill), 0, 1); if (this.charge === 0) this.spent = true;
     const want = this.braking ? 0 : h.top * this.power + (this.boosting ? h.surge : 0); this.speed += (want - this.speed) * ease(this.braking ? h.brakes : this.boosting ? h.pull * 1.8 : h.pull, dt); if (this.braking && this.speed < 0.5) this.speed = 0;
 
-    // The bank follows the stick, and the turn follows the bank.
+    // Let the wings roll independently so their bank cannot steer after release.
     this.rolling += (clamp((x * BANK - this.bank) * h.roll, -h.roll, h.roll) - this.rolling) * ease(9, dt); this.bank += this.rolling * dt;
-    this.turning = (Math.sin(this.bank) / Math.sin(BANK)) * h.turn * (1 - 0.25 * clamp(this.speed / (h.top + h.surge), 0, 1)); this.heading = wrap(this.heading + this.turning * dt);
-    this.nodding += (clamp((y * h.climb - this.pitch) * 2.6, -h.nose, h.nose) - this.nodding) * ease(7, dt); this.pitch = clamp(this.pitch + this.nodding * dt, -1.4, 1.4); this.point();
+    const turn = h.turn * (1 - 0.25 * clamp(this.speed / (h.top + h.surge), 0, 1));
+    this.turning = steer(this.turning, x * turn, h.roll * 1.2, dt);
+    this.nodding = steer(this.nodding, y * h.nose, 7, dt);
+    if (this.turning) this.heading = wrap(this.heading + this.turning * dt);
+    if (this.nodding) this.pitch = clamp(this.pitch + this.nodding * dt, -h.climb, h.climb);
+    this.point();
 
-    this.along.lerp(this.fwd, ease(h.grip, dt)).normalize(); this.knocked.multiplyScalar(Math.exp(-1.7 * dt)); this.vel.copy(this.along).multiplyScalar(this.speed).add(this.knocked); this.pos.addScaledVector(this.vel, dt);
+    if (x || y) this.along.lerp(this.fwd, ease(h.grip, dt)).normalize();
+    else this.along.copy(this.fwd);
+    this.knocked.multiplyScalar(Math.exp(-1.7 * dt)); this.vel.copy(this.along).multiplyScalar(this.speed).add(this.knocked); this.pos.addScaledVector(this.vel, dt);
     const flat = Math.hypot(this.pos.x, this.pos.z); if (flat > AREA.hard) { this.pos.x *= AREA.hard / flat; this.pos.z *= AREA.hard / flat; } this.pos.y = clamp(this.pos.y, -AREA.hardY, AREA.hardY);
   }
 

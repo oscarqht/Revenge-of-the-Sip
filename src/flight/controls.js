@@ -10,7 +10,7 @@ const FLYING = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 
  * On a touchscreen thumbs take the place of the keys (createTouch).
  */
 export function createControls(canvas) {
-  const keys = new Set(), press = new Map(); let live = false, leaving = false, dx = 0, dy = 0, loose = null, used = false;
+  const keys = new Set(), press = new Map(); let live = false, leaving = false, dx = 0, dy = 0, loose = null, used = false, keyX = false, keyY = false;
   const has = (...codes) => (codes.some((c) => keys.has(c)) ? 1 : 0), stick = (v) => Math.sign(v) * clamp((Math.abs(v) - 0.06) / 0.7, 0, 1) ** 1.3;
   const push = (code) => { if (live && FLYING.has(code)) keys.add(code); press.get(code)?.(); }, touch = createTouch({ down: push, up: (code) => keys.delete(code), swap: (on) => { keys.clear(); s.rest(); if (on && s.held) free(); } });
   const free = () => { leaving = true; document.exitPointerLock(); }, ask = (again) => { if (live && !s.held && !touch.on) canvas.requestPointerLock?.()?.catch?.(() => { if (again) setTimeout(ask, 1300); }); }; // browsers refuse for about a second after Esc
@@ -19,16 +19,21 @@ export function createControls(canvas) {
     /** On while somebody flies, off for the menus, which need the cursor. */
     play(on) { live = on; touch.letGo(); keys.clear(); s.rest(); if (on) ask(true); else if (s.held) free(); },
     /** Leave the steering alone until the mouse moves again. */
-    rest() { dx = dy = 0; loose = null; used = false; s.aim.on = false; },
+    rest() { dx = dy = 0; loose = null; used = keyX = keyY = false; s.aim.on = false; },
     /** @returns stick for Craft.step */
     read(craft) {
-      const up = s.invert ? -1 : 1, out = { x: has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'), y: (has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown')) * up, power: has('KeyE') - has('KeyQ'), boost: !!has('ShiftLeft', 'ShiftRight'), brake: !!has('Space') }, aim = s.aim, most = craft.how.climb * 0.96;
+      const up = s.invert ? -1 : 1, out = { x: has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'), y: (has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown')) * up, power: has('KeyE') - has('KeyQ'), boost: !!has('ShiftLeft', 'ShiftRight'), brake: !!has('Space') }, aim = s.aim, most = craft.how.climb;
       out.x ||= touch.x; out.y ||= touch.y * up;
-      if (!s.held) { aim.on = false; if (loose) { out.x ||= stick(loose.x); out.y ||= -stick(loose.y) * up; } }
-      else if (used) {
-        // Keys win; the mark then waits wherever the ship is heading.
-        if (out.x || !aim.on) aim.yaw = craft.ahead(); if (out.y || !aim.on) aim.pitch = out.y ? craft.pitch : 0; aim.on = true;
-        if (!out.x) aim.yaw = craft.heading + clamp(Math.atan2(Math.sin(aim.yaw + dx * SENSE - craft.heading), Math.cos(aim.yaw + dx * SENSE - craft.heading)), -LEAD, LEAD); if (!out.y) aim.pitch = clamp(aim.pitch - dy * SENSE * up, -most, most);
+      if (!s.held && loose) {
+        if (out.x) loose.x = 0; else out.x = stick(loose.x);
+        if (out.y) loose.y = 0; else out.y = -stick(loose.y) * up;
+      } else if (s.held && used) {
+        // On key release, start that axis of the mouse mark at the actual nose after the last steering step.
+        if (!aim.on || keyX || out.x) aim.yaw = craft.heading;
+        if (!aim.on || keyY || out.y) aim.pitch = craft.pitch;
+        keyX = !!out.x; keyY = !!out.y; aim.on = true;
+        if (!keyX) aim.yaw = craft.heading + clamp(Math.atan2(Math.sin(aim.yaw + dx * SENSE - craft.heading), Math.cos(aim.yaw + dx * SENSE - craft.heading)), -LEAD, LEAD);
+        if (!keyY) aim.pitch = clamp(aim.pitch - dy * SENSE * up, -most, most);
         const to = craft.toward(aim.yaw, aim.pitch); out.x ||= to.x; out.y ||= to.y;
       }
       dx = dy = 0; return out;

@@ -15,11 +15,45 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), FREE = { x: 0, y:
 const fly = (c, seconds, stick, each = () => {}) => { for (let k = 0; k < seconds * 60; k++) { c.step(DT, { ...FREE, ...stick }); each(c, k * DT); } return c; };
 const degrees = (a) => (a * 180) / Math.PI, large = [...new Set(CRUISERS.map((c) => c.id))];
 
-test('the stick climbs, dives, banks and turns, and the ship levels out when it is let go', () => {
+test('the stick climbs, dives, banks and turns', () => {
   for (const kind of PILOTED) {
     const up = fly(new Craft(kind), 2, { y: 1 }); assert.ok(up.pos.y > 40 && up.pitch > 0.5, `${kind} climbs`); const down = fly(new Craft(kind), 2, { y: -1 }); assert.ok(down.pos.y < -40, `${kind} dives`);
     const right = fly(new Craft(kind), 2, { x: 1 }); assert.ok(right.pos.x > 25 && right.bank > 0.6 && right.heading > 0.4, `${kind} turns to starboard`); const left = fly(new Craft(kind), 2, { x: -1 }); assert.ok(left.pos.x < -25 && left.bank < -0.6, `${kind} turns to port`);
-    fly(right, 3, {}); assert.ok(Math.abs(right.bank) < 0.02 && Math.abs(right.pitch) < 0.02, `${kind} levels out`); fly(up, 4, {}); assert.ok(Math.abs(up.pitch) < 0.03, `${kind} settles into level flight`);
+  }
+});
+
+test('releasing the stick flies straight along the current nose while the wings roll level', () => {
+  for (const kind of PILOTED) for (const stick of [{ x: -1 }, { x: 1 }, { y: 1 }, { y: -1 }, { x: -0.7, y: 0.5 }, { x: 0.6, y: -0.8 }]) {
+    const c = fly(new Craft(kind), 0.6, stick);
+    const nose = c.fwd.clone(), start = c.pos.clone(), velocity = nose.clone().multiplyScalar(c.speed);
+    const label = `${kind} ${JSON.stringify(stick)}`;
+    assert.ok(nose.distanceTo(V(0, 0, -1)) > 0.05, `${label} leaves the starting course`);
+    fly(c, 3, {}, () => {
+      assert.ok(c.fwd.distanceTo(nose) < 1e-9, `${label} holds its facing`);
+      assert.ok(c.vel.distanceTo(velocity) < 1e-8, `${label} travels along that facing`);
+    });
+    assert.ok(c.pos.clone().sub(start).normalize().distanceTo(nose) < 1e-9);
+    assert.ok(Math.abs(c.bank) < 0.02, `${label} levels its wings`);
+  }
+});
+
+test('each steering axis holds independently and the next input starts from the held direction', () => {
+  for (const kind of PILOTED) {
+    const c = fly(new Craft(kind), 0.4, { x: 1, y: 1 }), heading = c.heading, pitch = c.pitch;
+    fly(c, 0.3, { y: 0.3 });
+    assert.ok(Math.abs(c.heading - heading) < 1e-9 && c.pitch > pitch, `${kind} keeps climbing on the new heading`);
+    const climb = c.pitch;
+    c.step(DT, { ...FREE, x: -1 });
+    assert.ok(c.heading < heading, `${kind} can reverse the turn while still banked`);
+    fly(c, 1 - DT, { x: -1 });
+    assert.ok(c.heading < heading && Math.abs(c.pitch - climb) < 1e-9, `${kind} turns without losing its climb`);
+    fly(c, 0.3, { y: -0.5 });
+    assert.ok(c.pitch > 0 && c.pitch < climb, `${kind} can trim its climb`);
+    const nose = c.fwd.clone();
+    for (const action of [{ boost: true }, { brake: true }, { power: -1 }]) {
+      fly(c, 0.4, action);
+      assert.ok(c.fwd.distanceTo(nose) < 1e-9, `${kind} keeps its course during speed changes`);
+    }
   }
 });
 
@@ -119,7 +153,7 @@ test('no ship can be flown through a large ship, from any side, at full boost', 
       traffic.set(0); const y = 1 - (2 * (k + 0.5)) / 14, a = k * 2.399963, r = Math.sqrt(1 - y * y), dir = V(Math.cos(a) * r, y * 0.8, Math.sin(a) * r).normalize(), centre = ships.get(c.id).centre.clone().applyQuaternion(c.quat).add(c.pos), from = centre.clone().addScaledVector(dir, c.radius * 1.1 + 120), p = flight.player;
       p.place(from, Math.atan2(-dir.x, dir.z), 1); p.pitch = Math.asin(-dir.y); p.point(); p.along.copy(p.fwd); p.speed = p.how.top + p.how.surge; let hit = 0, before = 0, after = 1e9;
       for (let i = 0; i < 260; i++) {
-        const v = p.speed, hits = flight.step(DT, { ...FREE, boost: true, y: p.pitch / p.how.climb }); if (hits.length && !hit) { before = v; after = p.speed; } hit += hits.length;
+        const v = p.speed, hits = flight.step(DT, { ...FREE, boost: true }); if (hits.length && !hit) { before = v; after = p.speed; } hit += hits.length;
         const at = c; local.copy(p.pos).sub(at.pos).applyQuaternion(q.copy(at.quat).invert()); assert.ok(!c.hull.holds(local), `${kind} got inside ${c.id} from side ${k}`);
       }
       if (hit) { met++; assert.ok(after < before * 0.75, 'a knock costs speed'); }
@@ -188,7 +222,7 @@ test('the first seconds of every flight are clear, and reset finds clear space a
 
 test('touching a small ship bounces the player off and nudges the other ship', () => {
   const f = new Flight(shapes), t = f.traffic, c = t.craft.find((o) => o.id === 'zonda' && o.path && !o.host), p = f.player; const ahead = c.vel.clone().normalize(); p.place(c.pos.clone().addScaledVector(ahead, 90), Math.atan2(-ahead.x, ahead.z), 1); p.pitch = Math.asin(-ahead.y); p.point(); p.along.copy(p.fwd); const v = p.speed; let hits = [];
-  for (let k = 0; k < 60 && !hits.length; k++) hits = f.step(DT, { ...FREE, y: p.pitch / p.how.climb }); assert.equal(hits[0]?.with, 'zonda'); assert.ok(hits[0].closing > 150 && !hits[0].large); assert.ok(p.speed < v * 0.6 && p.knocked.length() > 40 && c.jolt.length() > 1); for (let k = 0; k < 120; k++) f.step(DT, FREE); assert.ok(p.pos.distanceTo(c.pos) > 60, 'both carry on');
+  for (let k = 0; k < 60 && !hits.length; k++) hits = f.step(DT, FREE); assert.equal(hits[0]?.with, 'zonda'); assert.ok(hits[0].closing > 150 && !hits[0].large); assert.ok(p.speed < v * 0.6 && p.knocked.length() > 40 && c.jolt.length() > 1); for (let k = 0; k < 120; k++) f.step(DT, FREE); assert.ok(p.pos.distanceTo(c.pos) > 60, 'both carry on');
 });
 
 test('lighter copies stay close to the original shape and cost far less to draw', async () => {

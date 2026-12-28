@@ -17,6 +17,14 @@ const turned = (a, b) => Math.atan2(Math.sin(b.heading - a.heading), Math.cos(b.
 /** Hold keys for a while and report the flight before and during. */
 const hold = async (keys, ms, after = 0) => { const a = await now(); for (const k of [keys].flat()) await page.keyboard.down(k); await wait(ms); const b = await now(); for (const k of [keys].flat()) await page.keyboard.up(k); if (after) await wait(after); return [a, b]; };
 const reset = async () => { await page.keyboard.press('r'); await wait(900); };
+const checkCourse = async (label, ms) => {
+  const a = await now(); await wait(ms); const b = await now();
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, distance = Math.hypot(dx, dy, dz);
+  const forward = (dx * Math.sin(a.heading) - dz * Math.cos(a.heading)) * Math.cos(a.pitch) + dy * Math.sin(a.pitch);
+  const drift = Math.hypot(turned(a, b), b.pitch - a.pitch);
+  check(`${label} holds its course after release`, distance > 10 && drift < 1e-6 && forward > 0.99999 * distance,
+    `${distance.toFixed(0)} m travelled, ${(drift * 180 / Math.PI).toFixed(4)}° drift, ${b.contacts - a.contacts} contacts`);
+};
 
 say('Choosing a ship');
 const names = await page.locator('.ship b').allTextContents(); check('Sirocco, Mistral and Zonda are offered', names.join() === 'Sirocco,Mistral,Zonda' && (await now()).screen === 'choose', names.join(', '));
@@ -29,8 +37,13 @@ for (const [k, name] of ['Sirocco', 'Mistral', 'Zonda'].entries()) {
 
   const pairs = k === 1 ? [['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']] : [['w', 's', 'a', 'd']];
   for (const [up, down, left, right] of pairs) {
-    let [b, c] = await hold(up, 900, 700); const climb = c.pitch; [b, c] = await hold(down, 900, 700); const dive = c.pitch; check(`${name}: ${up} climbs and ${down} dives`, climb > 0.25 && dive < -0.25, `${((climb * 180) / Math.PI).toFixed(0)}° and ${((dive * 180) / Math.PI).toFixed(0)}°`);
-    [b, c] = await hold(left, 900, 900); const port = turned(b, c), lean = c.bank; [b, c] = await hold(right, 900, 900); check(`${name}: ${left} and ${right} bank and turn`, port < -0.12 && lean < -0.5 && turned(b, c) > 0.12 && c.bank > 0.5, `${((port * 180) / Math.PI).toFixed(0)}° and ${((turned(b, c) * 180) / Math.PI).toFixed(0)}°`);
+    let [b, c] = await hold(up, 900); const climb = c.pitch; await checkCourse(`${name} climbing`, 700);
+    await reset();
+    [b, c] = await hold(down, 900); const dive = c.pitch; await checkCourse(`${name} diving`, 700);
+    check(`${name}: ${up} climbs and ${down} dives`, climb > 0.25 && dive < -0.25, `${((climb * 180) / Math.PI).toFixed(0)}° and ${((dive * 180) / Math.PI).toFixed(0)}°`);
+    [b, c] = await hold(left, 900); const port = turned(b, c), lean = c.bank; await checkCourse(`${name} turning left`, 900);
+    [b, c] = await hold(right, 900); await checkCourse(`${name} turning right`, 900);
+    check(`${name}: ${left} and ${right} bank and turn`, port < -0.12 && lean < -0.5 && turned(b, c) > 0.12 && c.bank > 0.5, `${((port * 180) / Math.PI).toFixed(0)}° and ${((turned(b, c) * 180) / Math.PI).toFixed(0)}°`);
   }
   await reset(); let [b, c] = await hold('e', 700); const more = c.power - b.power; [b, c] = await hold('q', 1200); check(`${name}: E adds power and Q takes it off`, more > 0.2 && c.power < b.power - 0.4, `${(more * 100).toFixed(0)}% up, ${((b.power - c.power) * 100).toFixed(0)}% down`);
   await reset(); [b, c] = await hold('Shift', 1600); check(`${name}: Shift boosts and uses the reserve`, c.speed > b.speed + 35 && c.charge < 0.85 && c.boosting, `${b.speed.toFixed(0)} to ${c.speed.toFixed(0)} m/s, ${(c.charge * 100).toFixed(0)}% left`);
@@ -44,12 +57,17 @@ for (const [k, name] of ['Sirocco', 'Mistral', 'Zonda'].entries()) {
 say(); say('Pause menu');
 await page.keyboard.press('Escape'); await wait(500); check('Esc again resumes', (await now()).screen === 'fly'); await page.keyboard.press('Escape'); await wait(500); await page.locator('#resume').click(); await wait(500); check('Resume resumes', (await now()).screen === 'fly');
 await wait(800); await page.keyboard.press('Escape'); await wait(400); const before = await now(); await page.locator('#restart').click(); await wait(400); const again = await now(); check('Restart goes back to the opening moment', again.screen === 'fly' && again.time < 1.5 && before.time > 5 && again.start < 200, `traffic clock ${before.time.toFixed(0)} s to ${again.time.toFixed(1)} s`);
-await page.keyboard.press('Escape'); await wait(400); await page.locator('.switch').click(); await page.locator('#resume').click(); await wait(1400); let [i0, i1] = await hold('w', 900, 900); const flipped = i1.pitch; [i0, i1] = await hold('s', 900, 500); check('Inverted, W dives and S climbs', flipped < -0.15 && i1.pitch > 0.15); await page.keyboard.press('Escape'); await wait(400); await page.locator('.switch').click(); check('The setting can be turned off again', !(await page.locator('#invert').isChecked())); await page.locator('#resume').click(); await wait(1500);
+await page.keyboard.press('Escape'); await wait(400); await page.locator('.switch').click(); await page.locator('#resume').click(); await wait(1400); let [i0, i1] = await hold('w', 900, 900); const flipped = i1.pitch; await reset(); [i0, i1] = await hold('s', 900, 500); check('Inverted, W dives and S climbs', flipped < -0.15 && i1.pitch > 0.15); await page.keyboard.press('Escape'); await wait(400); await page.locator('.switch').click(); check('The setting can be turned off again', !(await page.locator('#invert').isChecked())); await page.locator('#resume').click(); await wait(1500);
 
 say(); say('Mouse');
 const held = await page.evaluate(() => flight.controls.held); let x = 700, y = 450; await page.mouse.move(x, y); await reset(); const sweep = async (dx, dy) => { const a = await now(); for (let k = 0; k < 12; k++) { x += dx / 12; y += dy / 12; await page.mouse.move(x, y); await wait(16); } await wait(1300); return [a, await now()]; };
 let [m0, m1] = await sweep(260, 0); const star = turned(m0, m1); const mark = await page.locator('#mark').isVisible(); [m0, m1] = await sweep(-460, 0); check('Moving the mouse sideways points the ship, with a mark on screen', held && mark && star > 0.25 && turned(m0, m1) < -0.4, `${((star * 180) / Math.PI).toFixed(0)}° right, ${((turned(m0, m1) * 180) / Math.PI).toFixed(0)}° left, cursor put away`);
 [m0, m1] = await sweep(0, -190); const rise = m1.pitch; [m0, m1] = await sweep(0, 380); check('Moving it up climbs and down dives', rise > 0.2 && m1.pitch < -0.2, `${((rise * 180) / Math.PI).toFixed(0)}° and ${((m1.pitch * 180) / Math.PI).toFixed(0)}°`);
+
+await hold(['w', 'd'], 600); await checkCourse('Keyboard steering after mouse aim', 800);
+await reset(); await hold('w', 500);
+[m0, m1] = await sweep(180, 0);
+check('A sideways mouse movement keeps the climb set by the keys', m0.pitch > 0.15 && Math.abs(m1.pitch - m0.pitch) < 1e-6 && turned(m0, m1) > 0.15);
 
 say(); say('Traffic'); await page.keyboard.press('Escape'); await wait(400); await page.locator('#restart').click(); await wait(500);
 const sky = () => page.evaluate(() => { const w = flight.world, t = w.flight.traffic, v = w.camera.position.clone(), out = { all: [], inView: 0, clear: 0 }, h = innerHeight / (2 * Math.tan((w.camera.fov * Math.PI) / 360)); for (const c of [...t.large, ...t.craft]) { if (c.away) continue; out.all.push([c.id, c.pos.x, c.pos.y, c.pos.z, !!c.large, c.pos.distanceTo(w.flight.player.pos)]); v.copy(c.pos).applyMatrix4(w.camera.matrixWorldInverse); const d = -v.z; if (d < 1) continue; v.applyMatrix4(w.camera.projectionMatrix); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1) { out.inView++; if ((c.radius * 2 * h) / d > 10) out.clear++; } } return out; });

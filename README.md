@@ -52,6 +52,8 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 
 `flight.html` is a second, playable page: **Captain Kopi: Revenge of the Sip**. Pick Sirocco, Mistral or Zonda and fly freely through traffic above Tessera. Run `npm run dev` and open `/flight.html`, or open `dist/flight.html` after a build. It plays with a keyboard and mouse, or with both thumbs on a phone or tablet, held either way.
 
+Release the steering keys or the thumbstick to keep flying where the nose points. The wings roll level while the ship holds its heading and pitch. To level off, bring the nose back to the horizon and release again. Near the edge of the flying area, the ship still turns back automatically.
+
 | Ship selection | Chase view | Cockpit view |
 | --- | --- | --- |
 | ![Sirocco selected alongside Mistral and Zonda in the flight menu](docs/screenshots/flight-choose-ship.jpg) | ![Sirocco approaching Hollow Crown as a Caltrop drone banks past on the left](docs/screenshots/droid-chase.jpg) | ![Caltrop and Hollow Crown seen through Sirocco’s canopy](docs/screenshots/droid-cockpit.jpg) |
