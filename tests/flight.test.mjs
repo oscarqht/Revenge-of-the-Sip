@@ -73,6 +73,16 @@ test('clear flight paths through the ring and between the transport wings are pr
   assert.ok(ring.holds(p.set(0, 0, 0)), 'command sphere is solid');
 });
 
+test('Bardiche leaves space alongside its bow and stops traffic at the swept wings', () => {
+  const hull = shapes.get('bardiche').hull, away = V();
+  for (const sign of [-1, 1]) {
+    assert.ok(hull.holds(V(35 * sign, 0, -235)), 'armoured bow is solid');
+    for (let z = -260; z <= 120; z += 5) assert.equal(hull.touch(V(111 * sign, 0, z), 13, away), 0, 'clear approach');
+    assert.ok(hull.holds(V(111 * sign, 0, 182)), 'wing is solid');
+  }
+  assert.ok(hull.holds(V(0, 66, 158)), 'bridge is solid');
+});
+
 test('each pilot sits below the canopy with clear forward visibility', () => {
   for (const id of PILOTED) {
     const s = ships.get(id), eye = V(...VIEWS[id].eye).add(s.sockets.pilot);

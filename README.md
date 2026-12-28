@@ -1,12 +1,12 @@
 # Fleet showroom
 
-The showroom and Captain Kopi’s flight demo share twelve ships above the city planet Tessera. Three.js builds the models and textures locally. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. The droid fleet also includes the smaller ring escort Bardiche, the long carrier Portcullis, the four-winged Ranseur transport and two red-eyed fighters.
+The showroom and Captain Kopi’s flight demo share twelve ships above the city planet Tessera. Three.js builds the models and textures locally. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. Bardiche escorts it with a pair of gun turrets on swept wings. The long carrier Portcullis, the four-winged transport Ranseur and two red-eyed fighters complete the droid fleet.
 
-**Live page:** <https://gentle-portal-kc7f.here.now/>
+[Open the showroom](https://gentle-portal-kc7f.here.now/) · [Inspect Bardiche](https://gentle-portal-kc7f.here.now/#bardiche) · [Play Captain Kopi](https://azure-onyx-m8ex.here.now/)
 
-![All twelve ships, each with its name, role and length](docs/screenshots/fleet-roster.jpg)
+![Sirocco flying past Bardiche’s blue-banded bow and swept wings above Tessera](docs/screenshots/flight-bardiche.jpg)
 
-![The city planet Tessera, where day meets night](docs/screenshots/planet-terminator.jpg)
+[Flight demo](#flight-demo) · [All twelve ships](#fleet) · [Droid fleet](#droid-fleet) · [Tessera](#planet)
 
 ## Run it
 
@@ -33,7 +33,7 @@ const ship = assembleShip(byId('sirocco'), kit);     // THREE.Group in metres, +
 scene.add(ship.group);
 
 ship.sockets.pilot;          // seat position for a Captain Kopi pilot (Sirocco, Mistral, Zonda)
-ship.sockets.gunL;           // muzzles, engines and spinal guns are named too
+ship.sockets.gunL;           // named gun muzzles and engine mounts
 ship.throttle.value = 0.4;   // exhaust brightness
 ship.lamps.value = 0;        // windows and running lights
 
@@ -51,6 +51,10 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 ## Flight demo
 
 `flight.html` is a second, playable page: **Captain Kopi: Revenge of the Sip**. Pick Sirocco, Mistral or Zonda and fly freely through traffic above Tessera. Run `npm run dev` and open `/flight.html`, or open `dist/flight.html` after a build. It plays with a keyboard and mouse, or with both thumbs on a phone or tablet, held either way.
+
+| Ship selection | Chase view | Cockpit view |
+| --- | --- | --- |
+| ![Sirocco selected alongside Mistral and Zonda in the flight menu](docs/screenshots/flight-choose-ship.jpg) | ![Sirocco approaching Hollow Crown as a Caltrop drone banks past on the left](docs/screenshots/droid-chase.jpg) | ![Caltrop and Hollow Crown seen through Sirocco’s canopy](docs/screenshots/droid-cockpit.jpg) |
 
 | Keyboard and mouse | Does |
 | --- | --- |
@@ -71,6 +75,8 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 | Power − + | Hold for less or more power |
 | View | Chase or cockpit view |
 | Pause, top right | The menu, with a way back to the start point |
+
+![Landscape phone controls with the flight stick on the left and power, brake and boost on the right](docs/screenshots/flight-phone-side.jpg)
 
 The thumb controls appear on a touchscreen and step aside when a mouse or key is used. A device whose main pointer is a finger also gets smaller textures and shadows and simpler distant ships. To try a phone on the same network, run `npm run dev -- --host` and open the network address it prints, followed by `/flight.html`.
 
@@ -96,6 +102,8 @@ npm run capture:flight   # stills and a recording into outputs/ (needs ffmpeg)
 
 ### Fleet
 
+![All twelve ships, each with its name, role and length](docs/screenshots/fleet-roster.jpg)
+
 | Formation | Line-up at true scale |
 | --- | --- |
 | ![All twelve ships in formation](docs/screenshots/fleet-formation.jpg) | ![All twelve ships lined up at true relative scale](docs/screenshots/fleet-line-up.jpg) |
@@ -107,15 +115,27 @@ npm run capture:flight   # stills and a recording into outputs/ (needs ffmpeg)
 
 ### Ships
 
-Six of the twelve. The roster at the top shows them all.
-
 | Allied fleet | Droid fleet |
 | --- | --- |
 | ![Zonda in the showroom](docs/screenshots/ship-zonda.jpg)<br>Zonda, twin-boom bomber | ![Caltrop in the showroom](docs/screenshots/ship-caltrop.jpg)<br>Caltrop, scissor drone |
 | ![Tramontane in the showroom](docs/screenshots/ship-tramontane.jpg)<br>Tramontane, flak corvette | ![Ranseur in the showroom](docs/screenshots/ship-ranseur.jpg)<br>Ranseur, missile transport |
 | ![Harmattan in the showroom](docs/screenshots/ship-harmattan.jpg)<br>Harmattan, fleet carrier | ![Portcullis in the showroom](docs/screenshots/ship-portcullis.jpg)<br>Portcullis, drone carrier |
 
+### Droid fleet
+
+[Open Bardiche](https://gentle-portal-kc7f.here.now/#bardiche) and select **Bow armour**, **Bridge** or **Wing battery** to inspect the 509 m escort up close.
+
+![Bardiche in the showroom, with blue bands around its rounded bow, exposed pipes along the spine and a raised bridge between two swept wings](docs/screenshots/ship-bardiche.jpg)
+
+![Droid fleet roster showing Hollow Crown, Caltrop, Portcullis, Ranseur, Bardiche and Billhook](docs/screenshots/enemy-roster.jpg)
+
+| Hollow Crown | Inside the ring |
+| --- | --- |
+| ![Hollow Crown’s twin hangars facing each other across the opening in the ring](docs/screenshots/ship-hollow-crown.jpg) | ![Sirocco flying between the command sphere and the inner edge of the ring](docs/screenshots/flight-command-sphere.jpg) |
+
 ### Planet
+
+![The city planet Tessera, where day meets night](docs/screenshots/planet-terminator.jpg)
 
 | Day | Night |
 | --- | --- |

@@ -38,8 +38,8 @@ export function arrangeFormation(ships) {
   return { target: ahead.multiplyScalar(VIEW.pivot), dir: back, dist: VIEW.pivot, min: 52, max: 150, azimuth: [az - 0.24, az + 0.24], polar: [polar - 0.14, polar + 0.12], frame };
 }
 
-/** Bank the ring ships about their keels so the openings show without foreshortening
- * their lengths. The three ships beside the flagship set the spacing for the rows. */
+/** Bank Hollow Crown and Bardiche to show the open ring and swept wings
+ * without foreshortening either hull. The three ships beside the flagship set the spacing for the rows. */
 export function arrangeLineup(ships, order) {
   const [crown, carrier, gate, cruiser, ...small] = order.map((id) => ships.get(id)).sort((a, b) => b.size.z - a.size.z);
   const gap = 180, width = crown.size.z + gap + carrier.size.z, height = carrier.size.y + gate.size.y + cruiser.size.y + 520;
@@ -52,7 +52,7 @@ export function arrangeLineup(ships, order) {
   const right = (crown.size.z + gap) / 2;
   place(carrier, right, 360 + (height - carrier.size.y) / 2);
   place(gate, right, 360 - (carrier.size.y - cruiser.size.y) / 2);
-  place(cruiser, right, 360 - (height - cruiser.size.y) / 2, 0.31);
+  place(cruiser, right, 360 - (height - cruiser.size.y) / 2, 0.53);
   small.forEach((s, i) => place(s, width * ((i % 4 + 0.5) / 4 - 0.5), -height / 2 - Math.floor(i / 4) * 360));
   // A long lens keeps the scale consistent right across the field.
   return { target: new THREE.Vector3(), dir: new THREE.Vector3(-1, 0.085, 0), min: 24, max: 26000, polar: [0.05, Math.PI - 0.05], free: true, fov: 11 };
