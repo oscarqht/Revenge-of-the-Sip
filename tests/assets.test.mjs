@@ -113,9 +113,25 @@ test('the mothership surrounds its command globe with an open docking ring', () 
   }
 });
 
-test('the droid escort, carrier, transport and winged fighters keep distinct proportions', () => {
-  const escort = ships.get('bardiche'), carrier = ships.get('portcullis'), lander = ships.get('ranseur');
-  assert.ok(escort.size.x > escort.size.z * 0.95 && escort.sockets.spinalGun.z < -escort.size.z * 0.25);
+test('Bardiche has a rounded bow, a narrow waist and two swept wings around one drive', () => {
+  const escort = ships.get('bardiche'), { size, box, sockets, engines } = escort;
+  const top = (x, z) => new THREE.Raycaster(new THREE.Vector3(x, box.max.y + 10, z), new THREE.Vector3(0, -1, 0))
+    .intersectObject(escort.group).find((hit) => hit.object.name.endsWith('-hull'))?.point.y;
+  assert.ok(size.x > 0.6 * size.z && size.x < 0.8 * size.z);
+  for (const sign of [-1, 1]) {
+    assert.ok(top(29 * sign, -229) > top(29 * sign, -250) + 10, 'bow rolls down at the front');
+    assert.ok(top(55 * sign, -104) > 0 && top(55 * sign, 33) === undefined, 'shoulders narrow at midships');
+    assert.ok(top(110 * sign, 161) > 0 && top(150 * sign, 161) === undefined, 'swept leading edge');
+    assert.ok(top(150 * sign, 196) > 0, 'wingtip reaches the stern');
+  }
+  assert.ok(top(0, 161) > top(0, -104) + 30, 'high aft bridge');
+  assert.equal(engines.length, 1);
+  assert.equal(engines[0].at[0], 0);
+  assert.ok(Math.abs(sockets.engine.z - box.max.z) < 1, 'nozzle at the stern');
+});
+
+test('the droid carrier, transport and winged fighters keep distinct proportions', () => {
+  const carrier = ships.get('portcullis'), lander = ships.get('ranseur');
   assert.ok(carrier.size.z > 3 * carrier.size.x && carrier.box.max.y > 2 * -carrier.box.min.y);
   assert.ok(lander.size.x > 1.7 * lander.size.z && lander.engines.length === 4);
   for (const id of ['billhook', 'caltrop']) {

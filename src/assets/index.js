@@ -122,13 +122,13 @@ export const FLEET = [
   },
   {
     id: 'bardiche', name: 'Bardiche', role: 'Enemy escort cruiser', fleet: 'hostile', seed: 9, build: bardiche, icon: 'top',
-    type: 'Ring escort', quarter: [-32, 27],
-    about: 'A smaller ring protects a long gun battery and its raised fire-control tower. Twin struts brace the gun against the recoil of each shot.',
-    look: { ...hostile, surface: 'capital', metres: 89, mech: 43, grain: 0.0042, windowPower: 3.1, grime: 0.32, bump: 0.72 },
+    type: 'Winged escort', quarter: [-36, 28],
+    about: 'Blue bands wrap around the blunt bow. A raised bridge overlooks the exposed pipes along the spine. Each swept wing carries a twin gun mount.',
+    look: { ...hostile, surface: 'titan', metres: 70, mech: 37, grain: 0.011, windowPower: 3.1, grime: 0.74, bump: 0.94 },
     views: [
-      { id: 'gun', label: 'Spinal gun', at: [0, 0, -97], from: [-0.71, 0.41, -1], span: 162 },
-      { id: 'fins', label: 'Fire control', at: [0, 75, 65], from: [-0.84, 0.51, -0.84], span: 160 },
-      { id: 'keel', label: 'Rim guns', at: [-204, 28, -80], from: [-0.79, 0.42, -0.64], span: 158 },
+      { id: 'bow', label: 'Bow armour', at: [0, 5, -213], from: [-0.46, 0.69, -1], span: 160 },
+      { id: 'bridge', label: 'Bridge', at: [0, 55, 146], from: [-0.92, 0.46, -0.62], span: 102 },
+      { id: 'battery', label: 'Wing battery', at: [-74, 20, 145], from: [-0.54, 0.7, -1], span: 106 },
     ],
   },
   {

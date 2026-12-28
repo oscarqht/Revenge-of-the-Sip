@@ -21,3 +21,11 @@ Keep all twelve original names and links, three piloted craft and Captain Kopi c
 - Reworked bank angles, escorts and clearances. Checked 729 scheduled craft against the large hulls at 0.05 s intervals for a simulated hour. Fixed a late Mistral encounter with Bardiche and added a regression test. All 2,058 boost approaches passed without penetrating a solid hull.
 - Both production builds succeeded. The final runs passed 69 asset and flight tests, 101 showroom checks, 77 desktop flight checks and 40 Chrome touch checks. Tested both extracted pages offline.
 - The 50.93 s browser recording in outputs/enemy-fleet.mp4 uses scripted flight controls for the pass between the ring and the sphere. The offline pages, 53 screenshots and test results are in outputs/fleet-v2.zip, outputs/fleet-views-v2.zip and outputs/fleet-verification-v2.txt.
+
+## Bardiche revision
+
+- Rebuilt the 509 m escort from the supplied image. The shared hull has a blue-banded bow, exposed pipework, a raised bridge, two swept wings with twin gun mounts and a single drive. Kept the original ship ID and the other eleven models.
+- Added close-ups of the bow, bridge and wing battery. Updated the line-up angle, README links, gallery and flight cover. Added regression tests for the hull profile and the room to fly past the bow before reaching either wing.
+- Both production pages built. All 71 tests, 101 showroom checks, 77 desktop flight checks and 40 Chrome touch checks passed. The formation and line-up fit at 17 viewport sizes. The one-hour traffic simulation and 2,058 boost approaches found no hull penetrations.
+- Republished both existing here.now sites. The published files matched the tested builds byte for byte. Opened the live Bardiche views and switched between chase and cockpit in desktop Chrome and touch emulation.
+- The 23.73 s recording in outputs/bardiche/bardiche-flyby.mp4 uses scripted flight controls. Results are in outputs/bardiche/verification.txt.
