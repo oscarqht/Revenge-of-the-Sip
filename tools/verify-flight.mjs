@@ -61,8 +61,20 @@ const passes = await page.evaluate(() => new Promise((done) => { const t0 = perf
 say(); say('Contact');
 /** Fly level and flat out at a large ship's flank, from 320 m off the first solid block in the way. */
 const ram = (id) => page.evaluate(async (id) => {
-  const w = flight.world, f = w.flight, p = f.player, c = f.traffic.large.find((o) => o.id === id), ship = w.ships.get(id), V = p.pos.constructor, spot = ship.centre.clone(); if (id === 'harmattan') spot.y = 20; spot.x = ship.box.max.x + 20; while (!c.hull.holds(spot) && spot.x > -ship.box.max.x) spot.x -= 1;
-  const out = new V(1, 0, 0).applyQuaternion(c.quat), from = spot.clone().add(new V(320, 0, 0)).applyQuaternion(c.quat).add(c.pos); p.place(from, Math.atan2(-out.x, out.z), 1); f.traffic.passes.forEach((q) => { q.wait = 60; for (const k of q.craft) k.away = true; });
+  const w = flight.world, f = w.flight, p = f.player, c = f.traffic.large.find((o) => o.id === id), ship = w.ships.get(id), V = p.pos.constructor, spot = ship.centre.clone();
+  if (id === 'harmattan') spot.y = 20;
+  if (id === 'ranseur') spot.set(0, 9, -61); // Forward wing, clear of the space between the two pairs.
+  if (id === 'hollow-crown' || id === 'bardiche') spot.set(0, 0, 0);
+  spot.x = ship.box.max.x + 20;
+  while (!c.hull.holds(spot) && spot.x > ship.box.min.x) spot.x -= 1;
+  if (!c.hull.holds(spot)) throw new Error('No flank to test on ' + id);
+  // Aim at the moving flank at the expected time of impact. A thin wing can move
+  // out of the flight path during the approach. Keep the test pilot level.
+  const centre = new V(), orientation = c.quat.clone(), distance = 320;
+  f.traffic.poseLarge(c, f.traffic.time + distance / p.how.top, centre, orientation, new V());
+  const out = new V(1, 0, 0).applyQuaternion(orientation).setY(0).normalize();
+  const from = spot.applyQuaternion(orientation).add(centre).addScaledVector(out, distance);
+  p.place(from, Math.atan2(-out.x, out.z), 1); f.traffic.passes.forEach((q) => { q.wait = 60; for (const k of q.craft) k.away = true; });
   const start = flight.state.contacts, local = new V(), t0 = performance.now(); let inside = 0, slow = 1, shake = 0, last = p.speed;
   await new Promise((done) => { const tick = () => { local.copy(p.pos).sub(c.pos).applyQuaternion(c.quat.clone().invert()); if (c.hull.holds(local)) inside++; if (flight.state.contacts > start) { slow = Math.min(slow, p.speed / last); shake = Math.max(shake, w.shake); } else last = p.speed; if (performance.now() - t0 > 3200) done(); else requestAnimationFrame(tick); }; tick(); }); return { hits: flight.state.contacts - start, inside, slow, shake };
 }, id);

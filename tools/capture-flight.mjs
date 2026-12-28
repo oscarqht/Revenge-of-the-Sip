@@ -25,7 +25,16 @@ if (all || want.includes('stills')) {
   await page.evaluate(() => route([{ at: [700, -60, 900], power: 0.7 }])); await run(4.5); await shot('flight-chase-traffic'); await page.keyboard.press('c'); await run(1.5); await shot('flight-cockpit'); await page.keyboard.press('c');
   // Up beside the carrier, then through its hangar.
   await page.evaluate(() => { const f = flight.world.flight, c = f.traffic.large.find((o) => o.id === 'harmattan'), p = f.player, V = p.pos.constructor, at = new V(60, 60, 1150).applyQuaternion(c.quat).add(c.pos), d = new V(0, 0, -1).applyQuaternion(c.quat); p.place(at, Math.atan2(d.x, -d.z), 0.7); route([{ ship: 'harmattan', at: [0, 17, 660], near: 90 }, { ship: 'harmattan', at: [0, 17, -640], near: 90 }, { ship: 'harmattan', at: [300, 260, -1800] }]); }); await run(2.2); await shot('flight-carrier'); await run(3.4); await shot('flight-hangar-tunnel');
-  await page.evaluate(() => { const f = flight.world.flight, c = f.traffic.large.find((o) => o.id === 'hollow-crown'), p = f.player, V = p.pos.constructor, at = new V(760, 150, -1300).applyQuaternion(c.quat).add(c.pos), d = new V(-0.36, 0.02, 1).normalize().applyQuaternion(c.quat); p.place(at, Math.atan2(d.x, -d.z), 0.6); route([{ ship: 'hollow-crown', at: [560, 180, 1600] }]); }); await run(1.6); await shot('flight-flagship');
+  // Approach the open hangars from above the banked ring.
+  await page.evaluate(() => {
+    const f = flight.world.flight, c = f.traffic.large.find((o) => o.id === 'hollow-crown'), p = f.player, V = p.pos.constructor;
+    const start = new V(465, 710, -1930), target = [-260, -600, 130];
+    const d = new V(...target).sub(start).applyQuaternion(c.quat);
+    p.place(start.applyQuaternion(c.quat).add(c.pos), Math.atan2(d.x, -d.z), 0.6);
+    flight.world.place('chase');
+    route([{ ship: 'hollow-crown', at: target }]);
+  });
+  await run(1.6); await shot('flight-flagship');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300); await shot('flight-pause'); await close();
 }
 

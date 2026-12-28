@@ -37,7 +37,7 @@ export class Rig {
   /** Move in or out by a ratio, carrying any move in progress along. */
   rescale(k) {
     if (this.move) { this.move.from.r *= k; this.move.to.r *= k; return; }
-    const c = this.controls, o = this.camera.position.clone().sub(c.target); this.camera.position.copy(c.target).add(o.setLength(THREE.MathUtils.clamp(o.length() * k, c.minDistance, c.maxDistance))); c.update();
+    const c = this.controls, o = this.camera.position.clone().sub(c.target); this.camera.position.copy(c.target).add(o.setLength(THREE.MathUtils.clamp(o.length() * k, c.minDistance, c.maxDistance)));
   }
 
   get distance() { return this.camera.position.distanceTo(this.controls.target); }

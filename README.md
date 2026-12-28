@@ -1,6 +1,6 @@
 # Fleet showroom
 
-A standalone page for reviewing the first fleet and the city planet before gameplay work starts. Twelve ships, six to a side, and one planet, all built in code with Three.js. No model or texture files are downloaded.
+The showroom and Captain Kopi’s flight demo share twelve ships above the city planet Tessera. Three.js builds the models and textures locally. The allied fleet pairs three broad triangular warships with Sirocco’s split wings, Mistral’s delta and Zonda’s twin booms. Hollow Crown carries its spherical command core inside an open ring. The droid fleet also includes the smaller ring escort Bardiche, the long carrier Portcullis, the four-winged Ranseur transport and two red-eyed fighters.
 
 **Live page:** <https://gentle-portal-kc7f.here.now/>
 
@@ -19,7 +19,7 @@ npm run verify     # drives the built showroom in desktop Chrome, writes outputs
 npm run capture    # stills and walkthrough into outputs/ (needs ffmpeg)
 ```
 
-Drag to rotate, scroll to zoom. Keys: `1`–`6` allied ships, `Shift` + `1`–`6` enemy ships, `7` planet, `8` fleet, arrows and `+`/`-` move the camera, `R` auto-rotate, `S` scale, `H` hide panels. `#hollow-crown` and similar addresses open an asset directly.
+Drag to rotate, scroll to zoom. Keys: `1`–`6` allied ships, `Shift` + `1`–`6` droid ships, `7` planet, `8` fleet, arrows and `+`/`-` move the camera, `R` auto-rotate, `S` scale, `H` hide panels. Use `#hollow-crown` or another ship’s ID to open it directly. On a narrow phone, swipe the roster sideways to reach the second fleet. Choose **Full fleet** for the formation or **Line-up** to compare lengths at one scale.
 
 ## Use the assets in the game
 
@@ -74,7 +74,7 @@ The first `DirectionalLight` in the scene is treated as the sun and receives the
 
 The thumb controls appear on a touchscreen and step aside when a mouse or key is used. A device whose main pointer is a finger also gets smaller textures and shadows and simpler distant ships. To try a phone on the same network, run `npm run dev -- --host` and open the network address it prints, followed by `/flight.html`.
 
-Sirocco is balanced, Mistral fast and nimble, Zonda heavy and steady; the figures are in `HANDLING` in `src/flight/craft.js`. About 740 other ships share the sky, all at true size. Their routes follow the clock, so the tests can check minutes of traffic and confirm that no two meet. Touching a ship bounces you off it, and nothing is destroyed.
+Sirocco is balanced, Mistral fast and nimble, Zonda heavy and steady. Their handling values are in `src/flight/craft.js`. Around 740 ships share the sky at true size. Follow the fighters through Harmattan’s lit hangar, or fly between Hollow Crown’s hangars and turn around its command sphere. Touching a ship bounces you off it, and nothing is destroyed.
 
 ```sh
 npm run verify:flight    # flies the built page with real keys and mouse, writes outputs/flight-verification.txt
@@ -100,19 +100,19 @@ npm run capture:flight   # stills and a recording into outputs/ (needs ffmpeg)
 | --- | --- |
 | ![All twelve ships in formation](docs/screenshots/fleet-formation.jpg) | ![All twelve ships lined up at true relative scale](docs/screenshots/fleet-line-up.jpg) |
 
-| Allied close-ups | Enemy close-ups |
+| Allied close-ups | Droid close-ups |
 | --- | --- |
-| ![Three close-ups of each allied ship](docs/screenshots/close-ups-allied.jpg) | ![Three close-ups of each enemy ship](docs/screenshots/close-ups-enemy.jpg) |
+| ![Three close-ups of each allied ship](docs/screenshots/close-ups-allied.jpg) | ![Three close-ups of each droid ship](docs/screenshots/close-ups-enemy.jpg) |
 | Top to bottom: Sirocco, Mistral, Zonda, Tramontane, Levanter, Harmattan | Top to bottom: Caltrop, Billhook, Ranseur, Bardiche, Portcullis, Hollow Crown |
 
 ### Ships
 
 Six of the twelve. The roster at the top shows them all.
 
-| Allied | Enemy |
+| Allied fleet | Droid fleet |
 | --- | --- |
-| ![Zonda in the showroom](docs/screenshots/ship-zonda.jpg)<br>Zonda, heavy bomber | ![Caltrop in the showroom](docs/screenshots/ship-caltrop.jpg)<br>Caltrop, swarm drone |
-| ![Tramontane in the showroom](docs/screenshots/ship-tramontane.jpg)<br>Tramontane, flak corvette | ![Ranseur in the showroom](docs/screenshots/ship-ranseur.jpg)<br>Ranseur, missile frigate |
+| ![Zonda in the showroom](docs/screenshots/ship-zonda.jpg)<br>Zonda, twin-boom bomber | ![Caltrop in the showroom](docs/screenshots/ship-caltrop.jpg)<br>Caltrop, scissor drone |
+| ![Tramontane in the showroom](docs/screenshots/ship-tramontane.jpg)<br>Tramontane, flak corvette | ![Ranseur in the showroom](docs/screenshots/ship-ranseur.jpg)<br>Ranseur, missile transport |
 | ![Harmattan in the showroom](docs/screenshots/ship-harmattan.jpg)<br>Harmattan, fleet carrier | ![Portcullis in the showroom](docs/screenshots/ship-portcullis.jpg)<br>Portcullis, drone carrier |
 
 ### Planet

@@ -7,6 +7,7 @@ import { Flight, PILOTED, shapeOf } from '../src/flight/flight.js';
 import { lighten, roughen, simplifierReady } from '../src/flight/lighter.js';
 import { Pace } from '../src/flight/pace.js';
 import { lean } from '../src/flight/touch.js';
+import { VIEWS } from '../src/flight/world.js';
 import { CRUISERS, SMALL } from '../src/flight/traffic.js';
 
 const kit = new AssetKit({ textureSize: 64 }), ships = new Map(FLEET.map((s) => [s.id, assembleShip(s, kit)])), shapes = new Map([...ships].map(([id, s]) => [id, shapeOf(s)]));
@@ -58,6 +59,48 @@ test('collision blocks cover every plate of the large ships and leave the hangar
   const h = shapes.get('harmattan').hull, away = V(); for (let z = -560; z < 640; z += 5) for (const x of [-34, 0, 34]) assert.equal(h.touch(p.set(x, 18, z), 9, away), 0, `tunnel is clear at ${x}, ${z}`); assert.ok(h.holds(p.set(118, 20, 0)), 'the hulls beside it are solid');
 });
 
+test('clear flight paths through the ring and between the transport wings are preserved', () => {
+  const ring = shapes.get('hollow-crown').hull, transport = shapes.get('ranseur').hull, p = V(), away = V();
+  for (const sign of [-1, 1]) {
+    for (let y = -260; y <= 260; y += 4) {
+      assert.equal(ring.touch(p.set(332 * sign, y, 0), 24, away), 0, 'alongside the command sphere');
+      assert.equal(transport.touch(p.set(129 * sign, y, 0), 13, away), 0, 'between the wings');
+    }
+    for (let z = -940; z < -259; z += 4) assert.equal(ring.touch(p.set(66 * sign, 0, z), 24, away), 0, 'between the hangars');
+    assert.ok(ring.holds(p.set(652 * sign, 0, 0)), 'outside ring is solid');
+    assert.ok(transport.holds(p.set(129, 9, sign * 61)), 'both wings are solid');
+  }
+  assert.ok(ring.holds(p.set(0, 0, 0)), 'command sphere is solid');
+});
+
+test('each pilot sits below the canopy with clear forward visibility', () => {
+  for (const id of PILOTED) {
+    const s = ships.get(id), eye = V(...VIEWS[id].eye).add(s.sockets.pilot);
+    const models = s.group.children.filter((m) => !m.name.endsWith('-exhaust')).map((m) => new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ name: m.name, side: THREE.DoubleSide })));
+    for (const dir of [V(0, 1, 0), V(0, 0, -1), V(-0.18, 0, -1), V(0.18, 0, -1)]) {
+      const hits = new THREE.Raycaster(eye, dir.normalize()).intersectObjects(models);
+      assert.ok(hits.length && hits[0].distance > 0.1 && hits.every((hit) => hit.object.material.name.endsWith('-glass')), `${id} sightline ${dir.toArray()}`);
+    }
+  }
+});
+
+test('collision probes cover all four strike wings and both bomber drives without filling the gap', () => {
+  const covers = (id, p) => {
+    const { points, r } = shapes.get(id).feelers;
+    return points.some((q) => q.distanceTo(p) < r);
+  };
+  for (const sign of [-1, 1]) {
+    for (const up of [-1, 1]) assert.ok(covers('sirocco', V(sign * 7.38, up * 3, 2)));
+    for (const z of [-4, 0, 7, 12]) assert.ok(covers('zonda', V(sign * 5.65, 0.14, z)));
+  }
+  // The centre gun reaches 7.88 m aft. Test the open passage beyond its muzzle.
+  assert.ok(covers('zonda', V(0, 0, 7.8)));
+  assert.ok(shapes.get('zonda').hull.holds(V(0, 0, 7.7)));
+  const gap = V(0, 0, 12);
+  assert.ok(!covers('zonda', gap));
+  assert.equal(shapes.get('zonda').hull.touch(gap, 3.2, V()), 0);
+});
+
 test('no ship can be flown through a large ship, from any side, at full boost', () => {
   const flight = new Flight(shapes), { traffic } = flight, local = V(), q = new THREE.Quaternion(); traffic.craft.length = 0; traffic.passes.length = 0; let met = 0;
   for (const kind of PILOTED) {
@@ -81,8 +124,24 @@ test('well over a hundred ships are always moving, and the scheduled ones never 
   let prev = null; for (let s = 0; s < 420; s += 0.5) {
     t.set(s); const now = all.map((c) => c.pos.toArray());
     if (prev) for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const x = prev[i][0] - prev[j][0], y = prev[i][1] - prev[j][1], z = prev[i][2] - prev[j][2]; if (x * x + y * y + z * z > 9e4) continue; const a = now[i][0] - now[j][0] - x, b = now[i][1] - now[j][1] - y, c = now[i][2] - now[j][2] - z, k = Math.max(0, Math.min(1, -(x * a + y * b + z * c) / (a * a + b * b + c * c + 1e-9))), d = Math.hypot(x + a * k, y + b * k, z + c * k); assert.ok(d > (all[i].radius + all[j].radius) * 0.9, `${all[i].id} and ${all[j].id} come within ${d.toFixed(1)} m at ${s} s`); }
-    if (s % 2 === 0) for (const c of t.large) { q.copy(c.quat).invert(); for (const o of all) if (o.pos.distanceTo(c.pos) < c.radius * 1.2) assert.equal(c.hull.touch(local.copy(o.pos).sub(c.pos).applyQuaternion(q), o.radius * 0.7, away), 0, `${o.id} touches ${c.id} at ${s} s`); }
+    for (const c of t.large) { q.copy(c.quat).invert(); for (const o of all) if (o.pos.distanceTo(c.pos) < c.radius * 1.2) assert.equal(c.hull.touch(local.copy(o.pos).sub(c.pos).applyQuaternion(q), o.radius, away), 0, `${o.id} touches ${c.id} at ${s} s`); }
     prev = now;
+  }
+});
+
+test('interceptors clear the banked escort when their orbits cross again', () => {
+  const t = new Flight(shapes).traffic, escort = t.large.find((c) => c.id === 'bardiche');
+  const interceptors = t.craft.filter((c) => !c.pass && c.id === 'mistral');
+  const inverse = new THREE.Quaternion(), local = V(), away = V();
+  // The outer tip used to clip a Mistral at 2,071.1 s, between the usual half-second samples.
+  for (let tick = 0; tick <= 60; tick++) {
+    const time = 2070 + tick / 20;
+    t.set(time);
+    inverse.copy(escort.quat).invert();
+    for (const c of interceptors) {
+      local.copy(c.pos).sub(escort.pos).applyQuaternion(inverse);
+      assert.equal(escort.hull.touch(local, c.radius, away), 0, `Mistral touches Bardiche at ${time} s`);
+    }
   }
 });
 
@@ -96,10 +155,19 @@ test('small ships fly in loose groups and do not line up in rows', () => {
   for (const s of [0, 45, 130, 300]) { t.set(s); const lined = all.filter((p) => { const near = all.map((o) => [o, o.distanceToSquared(p)]).sort((a, b) => a[1] - b[1]).slice(0, 5); return near[4][1] < 700 ** 2 && inRow(near.map((o) => o[0])); }).length / all.length; assert.ok(lined < 0.05, `${(lined * 100).toFixed(0)}% of small ships sit in a row at ${s} s`); }
 });
 
+test('a flyby must clear the moving command sphere even after the initial 14 seconds', () => {
+  const t = new Flight(shapes).traffic, target = V(), dir = V(0, 0, -1), speed = 150;
+  t.craft.length = 0;
+  t.poseLarge(t.large.find((c) => c.id === 'hollow-crown'), 24, target, new THREE.Quaternion(), V());
+  const from = target.clone().addScaledVector(dir, -speed * 24);
+  assert.ok(t.isClear(from, dir, speed, 0, 14, 9));
+  assert.equal(t.isClear(from, dir, speed, 0, 14, 9, true), false);
+});
+
 test('ships keep passing close by wherever the player goes, and none of them flies through a large ship', () => {
   for (const [kind, stick] of [['sirocco', () => ({})], ['mistral', (t) => ({ x: Math.sin(t / 5) * 0.6, y: Math.sin(t / 7) * 0.4 })], ['zonda', () => ({ x: 0.25 })]]) {
     const local = V(), away = V(), runs = new Map(), luck = [1, 2, 3]; let flown = 0; // one flight's luck says little, so take the average of three
-    for (const seed of luck) { const f = new Flight(shapes), t = f.traffic; t.r.load(seed); f.choose(kind); for (let k = 0; k < 90 * 60; k++) { f.step(DT, { ...FREE, ...stick(k * DT) }); for (const p of t.passes) for (const c of p.craft) { if (c.away) continue; const d = c.pos.distanceTo(f.player.pos), key = `${seed} ${p.born}`; runs.set(key, Math.min(runs.get(key) ?? 1e9, d)); flown++; if (k % 10 === 0) for (const b of t.large) if (b.pos.distanceTo(c.pos) < b.radius * 1.2) assert.equal(b.hull.touch(local.copy(c.pos).sub(b.pos).applyQuaternion(b.quat.clone().invert()), 4, away), 0, `a pass meets ${b.id}`); } } }
+    for (const seed of luck) { const f = new Flight(shapes), t = f.traffic; t.r.load(seed); f.choose(kind); for (let k = 0; k < 90 * 60; k++) { f.step(DT, { ...FREE, ...stick(k * DT) }); for (const p of t.passes) for (const c of p.craft) { if (c.away) continue; const d = c.pos.distanceTo(f.player.pos), key = `${seed} ${p.born}`; runs.set(key, Math.min(runs.get(key) ?? 1e9, d)); flown++; if (k % 10 === 0) for (const b of t.large) if (b.pos.distanceTo(c.pos) < b.radius * 1.2) assert.equal(b.hull.touch(local.copy(c.pos).sub(b.pos).applyQuaternion(b.quat.clone().invert()), c.radius, away), 0, `a pass meets ${b.id}`); } } }
     const close = [...runs.values()].filter((d) => d < 160).length / luck.length; assert.ok(flown && close >= 5, `${kind}: ${close.toFixed(1)} close passes in 90 s (${[...runs.values()].map((d) => d.toFixed(0))})`);
   }
 });

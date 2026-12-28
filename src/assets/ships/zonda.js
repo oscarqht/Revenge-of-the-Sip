@@ -8,12 +8,12 @@ import { canopy, cockpit, hoop, wing } from '../core/shapes.js';
 const { bone, chalk, saffron, slate, dusk, steel, gun, ink, lagoon } = ALLY;
 const DARK = [0.05, 0.052, 0.058], AMBER_GLASS = [0.62, 0.40, 0.16];
 
-/** Allied heavy bomber: a crew pod slung between two long engine booms, torpedoes hanging in the gaps. */
+/** Allied heavy bomber: a forward crew pod and two independent open-truss drives. */
 export function zonda(b) {
   b.tint = bone;
   const tub = (w, bottom) => [[w, -bottom * 0.45], [w, 0.92], [w - 0.5, 0.18], [0.5 - w, 0.18], [-w, 0.92], [-w, -bottom * 0.45], [-w * 0.6, -bottom], [w * 0.6, -bottom]];
   const pod = new Loft([
-    at(-9.0, oct(1.2, 1.02, 1.12)), at(-8.02, oct(1.42, 1.14, 1.24)), at(-7.96, tub(1.42, 1.24), { hard: true }), at(-4.16, tub(1.6, 1.36)), at(-4.1, oct(1.6, 1.62, 1.36, { side: 0.55, deck: 0.5 }), { hard: true }),
+    at(-9.0, oct(1.2, 1.02, 1.12)), at(-8.02, oct(1.42, 0.94, 1.24)), at(-7.96, tub(1.42, 1.24), { hard: true }), at(-4.16, tub(1.6, 1.36)), at(-4.1, oct(1.6, 1.62, 1.36, { side: 0.55, deck: 0.5 }), { hard: true }),
     at(-1.2, oct(1.66, 1.5, 1.4, { side: 0.55, deck: 0.55 })), at(2.6, oct(1.52, 1.3, 1.3, { side: 0.5, deck: 0.55 })), at(5.0, oct(1.05, 0.92, 0.95)), at(5.7, oct(0.72, 0.6, 0.66)),
   ], {
     chamfer: 0.045, seed: 5, cuts: [-8.55, -3.4, -2.8, 1.4, 3.8],
@@ -48,7 +48,7 @@ export function zonda(b) {
   b.add(canopy([{ z: -7.98, w: 0.72, h: 0.05 }, { z: -7.5, w: 0.9, h: 0.42 }, { z: -6.7, w: 0.95, h: 0.68 }, { z: -5.4, w: 0.95, h: 0.76 }, { z: -4.5, w: 0.92, h: 0.76 }, { z: -4.1, w: 0.88, h: 0.72 }], 0.9).part(), { mat: 'glass', tint: AMBER_GLASS });
   for (const [z, w, h, r] of [[-7.1, 0.94, 0.56, 0.03], [-5.95, 0.965, 0.735, 0.04], [-4.95, 0.955, 0.775, 0.03], [-4.18, 0.90, 0.745, 0.055]]) hoop(b, w, h, 0.9, z, r, { tint: z > -4.3 ? bone : slate });
   b.mirror(() => b.add(box(0.13, 0.08, 3.86, 0.02), { tint: slate, at: [1.02, 0.92, -6.05], rot: [0, -0.03, 0] }));
-  b.with(pose(0, 0.34, -6.6), () => cockpit(b, { trim: saffron })); b.with(pose(0, 0.46, -4.85), () => cockpit(b, { trim: lagoon }));
+  b.with(pose(0, 0.34, -6.6), () => cockpit(b, { trim: saffron, panel: 0.62, screen: [1, 0.69, 0.23] })); b.with(pose(0, 0.46, -4.85), () => cockpit(b, { trim: lagoon }));
   for (const [y, z] of [[0.2, -7.66], [0.32, -5.91]]) b.add(box(0.5, 0.46, 0.2, 0.03), { tint: DARK, at: [0, y, z] });
   b.socket('pilot', 0, 0.41, -6.6);
 
@@ -61,24 +61,32 @@ export function zonda(b) {
     b.with(pose(1.36, 0.5, -8.45, 0, 0, -1.2), () => thruster(b, 0.22, { tint: chalk }));
     strip(b, pod, 0, 0.7, -5.4, 1.1, 0.055); chevrons(b, pod, 0, 0.3, -4.0, 3, 0.18, ALLY.red);
 
-    // Engine boom: one long skin from the intake duct to the nozzle.
-    const X = 5.2, B = 0.1, r = (z, w, o = {}) => at(z, round(w, w * 1.02, w * 1.02, 32, 0.64), { ...o, o: [X, B, z] });
-    const boom = new Loft([r(-4.7, 0.62), r(-6.7, 0.86, { rake: -0.32 }), r(-6.86, 0.92, { rake: -0.32 }), r(-6.76, 1.0, { rake: -0.32 }), r(-6.1, 1.07, { rake: -0.2 }), r(-3.6, 1.15), r(3.6, 1.13), r(8.6, 1.02), r(12.2, 0.9), r(12.9, 0.82)], {
-      smooth: true, caps: [false, false], seed: 11, cuts: [-5.2, -4.5, 5.2, 5.8, 10.6],
-      paint: (j, z, i) => (i < 2 ? { tint: DARK, soot: 0.3 } : i === 2 ? { tint: steel, metal: 1 } : (z > -5.2 && z < -4.5) || (z > 5.2 && z < 5.8) ? { tint: saffron } : z > 12 ? { tint: steel, metal: 0.85, soot: 0.15 } : j > 16 ? { tint: chalk, soot: z > 9 ? 0.15 : 0 } : { tint: bone, soot: z > 10.6 ? 0.1 : 0 }),
+    // Two exposed drive shafts. The armoured heads carry the wing and the aft hoops brace the nozzles.
+    const X = 5.65, B = 0.14;
+    b.with(pose(X, B, 0), () => {
+      const cowl = new Loft([[-5.15, 0.07], [-5.04, 0.52], [-4.72, 1.01], [-4.2, 1.29], [-3.7, 1.38], [-0.3, 1.43], [2.7, 1.32], [3.24, 1.09]].map(([z, w]) => at(z, round(w, w, w, 36))), {
+        smooth: true, seed: 11, cuts: [-3.33, -2.47, 1.2, 1.46], paint: (j, z) => z < -4.75 ? { tint: slate } : z < -4.2 || (z > -3.33 && z < -2.47) || (z > 1.2 && z < 1.46) ? { tint: saffron } : z > 2.7 ? { tint: gun, metal: 0.8 } : null,
+      });
+      b.add(cowl.part());
+      for (const z of [-3.67, -2.3, 2.45]) b.add(cylinder(z < 0 ? 1.42 : 1.37, 0.13, 32, 0.04), { tint: steel, metal: 0.95, at: [0, 0, z] });
+      b.with(pose(0, 1.39, -1.24), () => vent(b, 0.78, 1.34, { tint: bone, n: 8 }));
+      b.with(pose(0, 1.37, 0.52), () => hatch(b, 0.72, 1.06, { tint: chalk }));
+      b.add(cylinder(0.58, 9.5, 24, 0.12, 0.48), { mat: 'mech', metal: 0.75, tint: gun, at: [0, 0, 7.82] });
+      for (let k = 0; k < 12; k++) b.add(cylinder(0.71, k % 3 ? 0.16 : 0.36, 24, 0.04), { mat: 'mech', tint: k % 3 ? dusk : steel, metal: 1, at: [0, 0, 3.42 + k * 0.71] });
+      for (let k = 0; k < 4; k++) b.with(pose(0, 0, 0, 0, 0, Math.PI * (k + 0.5) / 2), () => {
+        b.add(box(0.22, 0.19, 9.25, 0.04), { tint: chalk, at: [0, 1.03, 7.64] });
+        b.add(tube([[0, 0.78, 3], [0, 0.88, 3.65], [0, 0.88, 11.6], [0, 0.7, 12.3]], 0.08), { mat: 'mech', metal: 0.87, tint: steel });
+        for (const z of [3.48, 6.2, 9.14, 11.6]) b.add(box(0.32, 0.7, 0.3, 0.05), { tint: z === 6.2 ? saffron : dusk, at: [0, 0.84, z] });
+      });
+      b.add(lathe([[0.48, 11.61], [1.22, 11.98], [1.29, 12.16], [1.29, 12.56], [1.03, 12.78]], 36), { tint: saffron });
+      b.add(cylinder(1.32, 0.14, 36), { tint: steel, metal: 1, at: [0, 0, 12.04] });
+      b.with(pose(0, 0, 12.76), () => nozzle(b, 0.93, { petals: 20, power: 9, plume: 6.4 }));
+      b.socket(side > 0 ? 'engineR' : 'engineL', 0, 0, 13.83);
+      beacon(b, 1.38, 0, -0.75, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.08, { rot: [0, 0, -Math.PI / 2] });
     });
-    b.add(boom.part());
-    for (const [z0, z1, w] of [[-4.2, -1.4, 1.19], [-1.3, 1.9, 1.2], [6.1, 8.3, 1.09]]) b.add(new Loft([r(z0, w - 0.035), r(z0 + 0.035, w), r(z1 - 0.035, w - (z0 > 5 ? 0.02 : 0)), r(z1, w - 0.05)], { smooth: true, caps: [false, false], seed: 21 + z1 }).part(), { tint: shade(bone, z0 > 0 ? 0.95 : 1) });
-    b.add(lathe([[0.0001, 0.1], [0.66, 0.1]], 28), { mat: 'mech', tint: [0.12, 0.12, 0.13], metal: 0.8, at: [X, B, -4.95] });
-    for (let k = 0; k < 18; k++) b.with(pose(X, B, -5.02, 0, 0, (k / 18) * Math.PI * 2), () => b.add(box(0.055, 0.54, 0.014, 0), { mat: 'mech', tint: [0.34, 0.34, 0.35], metal: 1, at: [0, 0.35, 0], rot: [0, 0.6, 0] }));
-    b.add(cylinder(0.17, 0.36, 16), { mat: 'mech', tint: slate, at: [X, B, -5.1] }); glow(b, lathe([[0.2, 0.09], [0.25, 0.09]], 28), [0.4, 0.7, 1], 1.5, { at: [X, B, -4.98] });
-    b.with(pose(X, B, 12.9), () => nozzle(b, 0.74, { petals: 20, power: 9, plume: 8 })); b.socket(side > 0 ? 'engineR' : 'engineL', X, B, 13.8);
-    b.with(pose(X, B + 1.16, 3.2, 0.012), () => { b.add(box(0.5, 0.12, 3.4, 0.03), { tint: chalk, at: [0, 0.03, 0] }); b.with(pose(0, 0.09, 0), () => greebles(b, 0.4, 3.0, { h: 0.14, cell: 0.26, soot: 0.15 })); });
-    b.with(pose(X, B + 1.12, -5.6, 0.05), () => vent(b, 0.62, 0.8, { tint: bone, n: 7 })); b.with(pose(X, B - 1.17, -2.4, Math.PI), () => hatch(b, 0.7, 1.4, { tint: chalk }));
-    b.with(pose(X + 1.05, B + 0.1, 7.2, 0.01, 0, -Math.PI / 2), () => greebles(b, 0.5, 2.0, { h: 0.08, cell: 0.24 }));
 
     // Centre section carrying the torpedo racks.
-    const inner = wing([{ o: [1.35, 0.12, -3.7], chord: 8.0, t: 1.16 }, { o: [4.35, 0.12, -3.3], chord: 7.0, t: 0.96 }], { seed: 31, chamfer: 0.03, cuts: [0.4, 2.6], paint: (j) => (j === 4 ? { tint: steel, metal: 1 } : j > 4 ? { tint: chalk } : null) });
+    const inner = wing([{ o: [1.35, 0.12, -3.7], chord: 8.0, t: 1.16 }, { o: [4.92, 0.12, -2.18], chord: 5.11, t: 0.96 }], { seed: 31, chamfer: 0.03, cuts: [0.4, 2.6], paint: (j) => (j === 4 ? { tint: steel, metal: 1 } : j > 4 ? { tint: chalk } : null) });
     b.add(inner.part(), { wear: 1 }); plates(b, inner, 2, { p: [0.35, 2.7], rows: 3, len: [0.7, 1.2], gap: 0.04, h: [0.015, 0.035], tints: [bone, bone, shade(bone, 0.9)], skip: 0.1, worn: true });
     for (const j of [1, 3]) plates(b, inner, j, { p: [0.35, 2.7], rows: 2, len: [0.7, 1.3], gap: 0.04, h: [0.012, 0.028], tints: [bone, chalk], skip: 0.12, worn: true });
     b.with(inner.frame(2, 0.5, 1.6, 0.03), () => { b.add(box(1.0, 0.05, 1.5, 0.02), { tint: slate }); b.with(pose(0, 0.02, 0), () => greebles(b, 0.8, 1.3, { h: 0.12, cell: 0.26 })); });
@@ -88,33 +96,12 @@ export function zonda(b) {
       for (const e of [-1.5, 1.5]) b.add(box(0.5, 0.1, 0.22, 0.02), { mat: 'mech', tint: gun, metal: 0.9, at: [x, y + 0.08, z + e] });
     }
 
-    // Outer wing with three flaps and a finned tip tank.
-    const ends = [{ o: [6.15, 0.08, -2.7], chord: 5.9, t: 0.66 }, { o: [10.7, -0.12, -1.25], chord: 4.15, t: 0.44 }, { o: [15.5, -0.46, 0.55], chord: 2.35, t: 0.22 }], span = 9.9;
-    const outer = wing(ends, { to: 0.78, seed: 41, chamfer: 0.02, cuts: [0.6, 3.1, 5.9, 6.7, 8.9], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p > 5.9 && p < 6.7 ? { tint: saffron } : p > 8.9 ? { tint: slate } : j > 4 ? { tint: chalk } : null) });
-    b.add(outer.part(), { wear: 1 });
-    plates(b, outer, 2, { p: [0.4, 5.8], rows: 2, len: [0.8, 1.5], gap: 0.04, h: [0.013, 0.03], tints: [bone, bone, shade(bone, 0.9)], skip: 0.1, worn: true }); plates(b, outer, 2, { p: [6.75, 8.85], rows: 1, len: [0.7, 1.1], gap: 0.04, h: [0.012, 0.025], tint: bone, skip: 0, worn: true });
-    plates(b, outer, 6, { p: [0.4, 8.8], rows: 2, len: [0.8, 1.6], gap: 0.045, h: [0.013, 0.03], tints: [chalk, dusk], skip: 0.18, worn: true });
-    const chordAt = (p) => { const f = Math.min(0.9999, p / span) * 2, i = Math.floor(f), A = ends[i], C = ends[i + 1], t = f - i; return { o: A.o.map((v, q) => v + (C.o[q] - v) * t), c: A.chord + (C.chord - A.chord) * t, h: A.t + (C.t - A.t) * t }; };
-    for (const [p0, p1, droop] of [[0.3, 3.1, 0.05], [3.2, 6.1, 0.03], [6.2, 8.9, 0.045]]) b.add(new Loft([p0, p1].map((p) => { const { o, c, h } = chordAt(p); return { p, o: [o[0], o[1] - droop, o[2] + c * 0.795], ax: [0, -droop * 2.4, 1], ay: [0, 1, droop * 2.4], poly: [[c * 0.205, -h * 0.05], [c * 0.205, h * 0.05], [c * 0.03, h * 0.25], [0, h * 0.17], [0, -h * 0.17], [c * 0.03, -h * 0.25]] }; }), { chamfer: 0.01, seed: 47 + p0 * 10 }).part(), { tint: p0 > 6 ? saffron : chalk });
-    letter(b, outer, 2, 0.45, 4.1, 'B-31', 1.0, { tint: slate, turn: Math.PI, lift: 0.036 });
-    b.with(pose(15.75, -0.5, 1.5), () => {
-      b.add(new Loft([at(-2.5, round(0.05, 0.05, 0.05, 20)), at(-1.9, round(0.24, 0.24, 0.24, 20)), at(-0.6, round(0.36, 0.36, 0.36, 20)), at(1.0, round(0.34, 0.34, 0.34, 20)), at(2.3, round(0.12, 0.12, 0.12, 20))], { smooth: true, seed: 53, cuts: [-1.2, -0.8], paint: (j, z) => (z > -1.2 && z < -0.8 ? { tint: saffron } : z < -1.8 ? { tint: slate } : null) }).part());
-      for (const s of [-1, 1]) b.add(wing([{ o: [0, s * 0.25, 0.9], chord: 1.3, t: 0.07 }, { o: [0.1, s * 1.05, 1.7], chord: 0.6, t: 0.03 }], { up: [1, 0, 0], seed: 57 }).part(), { tint: chalk });
-      beacon(b, 0.34, 0, -0.2, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.06, { power: 18, rot: [0, 0, -Math.PI / 2] });
+    b.with(pose(1.03, -0.22, -9.27), () => {
+      b.add(cylinder(0.2, 1.55, 20), { tint: chalk });
+      b.add(cylinder(0.23, 0.28, 20), { tint: ALLY.red, at: [0, 0, -0.48] });
+      b.add(cylinder(0.093, 1.86, 18), { tint: gun, mat: 'mech', metal: 1, at: [0, 0, -1.62] });
+      b.socket(side > 0 ? 'gunR' : 'gunL', 0, 0, -2.55);
     });
-    for (const x of [8.2, 10.4]) { b.add(box(0.1, 0.34, 1.9, 0.02, { tz: 1.15 }), { tint: dusk, at: [x, -0.42, 0.7] }); b.with(pose(x, -0.72, 0.5), () => missile(b, 2.9, 0.14, { tint: chalk, band: saffron })); }
-
-    // Boom fin, rising to carry the shared tailplane.
-    const fin = wing([{ o: [X, 0.95, 7.7], chord: 4.9, t: 0.3 }, { o: [X, 3.5, 9.9], chord: 3.0, t: 0.2 }, { o: [X, 4.5, 10.8], chord: 2.1, t: 0.12 }], { up: [1, 0, 0], seed: 61, cuts: [2.2, 2.9], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p > 2.2 && p < 2.9 ? { tint: saffron } : null) });
-    b.add(fin.part(), { wear: 1 }); for (const j of [2, 6]) plates(b, fin, j, { p: [0.2, 2.1], rows: 1, len: [0.8, 1.2], gap: 0.04, h: [0.01, 0.022], tints: [bone, shade(bone, 0.93)], skip: 0, worn: true });
-    letter(b, fin, 2, 0.45, 1.25, '31', 0.9, { tint: slate, turn: Math.PI, lift: 0.03 }); letter(b, fin, 6, 0.55, 1.25, '31', 0.9, { tint: slate, turn: 0, lift: 0.03 });
-    b.add(wing([{ o: [X, -0.95, 8.6], chord: 2.6, t: 0.18 }, { o: [X + 0.15, -1.95, 10.0], chord: 1.2, t: 0.07 }], { up: [1, 0, 0], seed: 67 }).part(), { tint: chalk });
-    beacon(b, X, 4.52, 12.4, [1, 0.95, 0.9], 0.05, { strobe: 0.2, power: 26 });
   });
-
-  // Tailplane bridging both booms.
-  const tail = wing([{ o: [-5.2, 3.35, 10.5], chord: 2.5, t: 0.24 }, { o: [0, 3.35, 10.2], chord: 2.8, t: 0.28 }, { o: [5.2, 3.35, 10.5], chord: 2.5, t: 0.24 }], { to: 0.7, seed: 71, chamfer: 0.015, cuts: [4.4, 6.0], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p > 4.4 && p < 6.0 ? { tint: saffron } : j > 4 ? { tint: chalk } : null) });
-  b.add(tail.part(), { wear: 1 }); plates(b, tail, 2, { p: [0.4, 10], rows: 1, len: [0.9, 1.4], gap: 0.04, h: [0.01, 0.022], tints: [bone, shade(bone, 0.93)], skip: 0.05, worn: true });
-  b.mirror(() => b.add(box(4.9, 0.12, 0.72, 0.03, { tz: 0.6 }), { tint: chalk, at: [2.6, 3.34, 12.5], rot: [0.04, 0.035, 0] }));
   b.with(pose(0, 1.42, 1.6), () => { b.add(box(0.7, 0.24, 1.5, 0.05, { tz: 0.7, sz: 0.2 }), { tint: bone, at: [0, 0.06, 0] }); b.add(box(0.5, 0.13, 0.05, 0.01), { mat: 'mech', tint: ink, at: [0, 0.08, -0.72] }); });
 }

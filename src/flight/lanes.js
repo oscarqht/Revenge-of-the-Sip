@@ -1,7 +1,7 @@
 /**
  * The open lanes: wavy closed loops that thread between the rings the large ships cruise, some one way round and some the other. Each carries only a few small
- * groups, far apart, so the sky fills with separate craft instead of queues. They were picked by a search for loops that keep 83 m from anything a large ship
- * sweeps through and 138 m from each other, which leaves every group room to spread 48 m to either side. The tests check that no two ships on them meet.
+ * groups, far apart, so the sky fills with separate craft instead of queues. Allow room for the groups to spread on either side of each loop.
+ * The traffic tests check group separation and clearance from the large ships over seven minutes.
  * Lengths in metres (b below zero runs the loop backwards), speed in metres a second, angles in radians. Groups are kind, number and pattern.
  */
 export const LANES = [
@@ -57,7 +57,7 @@ export const LANES = [
   { mid: [1792, -149, 1561], a: 630, b: -504, yaw: 2.96, h: 32, p: 0.32, h2: 24, q: 1.84, speed: 100, groups: [['sirocco', 4, 'loose'], ['sirocco', 6, 'loose']] },
   { mid: [-2219, -730, -1107], a: 822, b: 801, yaw: 1.55, h: 126, p: 4.82, h2: 51, q: 2.68, speed: 100, groups: [['billhook', 3, 'vee'], ['sirocco', 2, 'loose']] },
   { mid: [-439, 811, -1445], a: 628, b: 568, yaw: 0.39, h: 215, p: 6, h2: 14, q: 0.58, speed: 115, groups: [['caltrop', 4, 'loose'], ['mistral', 1, 'loose']] },
-  { mid: [764, 250, 655], a: 625, b: -505, yaw: 2.97, h: 126, p: 1.9, h2: 42, q: 2.37, speed: 105, groups: [['billhook', 4, 'loose'], ['zonda', 4, 'loose']] },
+  { mid: [764, 212, 655], a: 625, b: -505, yaw: 2.97, h: 126, p: 1.9, h2: 42, q: 2.37, speed: 105, groups: [['billhook', 4, 'loose'], ['zonda', 4, 'loose']] },
   { mid: [2283, -749, 254], a: 624, b: -506, yaw: 0.49, h: 208, p: 5.88, h2: 8, q: 5.02, speed: 105, groups: [['mistral', 3, 'vee'], ['zonda', 4, 'loose']] },
   { mid: [1001, 481, -2103], a: 645, b: -515, yaw: 1.04, h: 54, p: 0.1, h2: 25, q: 3.96, speed: 105, groups: [['billhook', 1, 'loose'], ['zonda', 1, 'loose']] },
   { mid: [-205, -218, -67], a: 925, b: 886, yaw: 2.32, h: 126, p: 1.62, h2: 2, q: 4.09, speed: 95, groups: [['sirocco', 6, 'loose'], ['billhook', 4, 'loose']] },
@@ -77,7 +77,7 @@ export const LANES = [
   { mid: [743, -729, 2068], a: 1838, b: -1042, yaw: 2.84, h: 651, p: 5.12, h2: 107, q: 2.13, speed: 125, groups: [['mistral', 4, 'loose'], ['mistral', 4, 'loose']] },
   { mid: [-1408, -175, -1187], a: 620, b: 583, yaw: 1.87, h: 165, p: 4.74, h2: 53, q: 4.82, speed: 120, groups: [['zonda', 3, 'loose'], ['sirocco', 4, 'loose']] },
   { mid: [2472, -734, -22], a: 1031, b: -979, yaw: 2.75, h: 284, p: 3.49, h2: 19, q: 4.51, speed: 155, groups: [['mistral', 3, 'loose'], ['billhook', 2, 'loose']] },
-  { mid: [102, -515, -1251], a: 2837, b: -2776, yaw: 1.7, h: 1018, p: 2.96, h2: 231, q: 5.66, speed: 140, groups: [['zonda', 4, 'loose'], ['mistral', 3, 'loose'], ['caltrop', 5, 'loose']] },
+  { mid: [102, 1360, -334], a: 1960, b: -1860, yaw: 1.7, h: 95, p: 2.96, h2: 32, q: 5.66, speed: 140, groups: [['zonda', 4, 'loose'], ['mistral', 3, 'loose'], ['caltrop', 5, 'loose']] },
   { mid: [-1850, -1, 650], a: 622, b: -518, yaw: 0.52, h: 160, p: 3.08, h2: 41, q: 3.78, speed: 105, groups: [['mistral', 4, 'loose'], ['sirocco', 5, 'loose']] },
   { mid: [1380, -94, -1409], a: 665, b: -649, yaw: 1.62, h: 204, p: 0.35, h2: 44, q: 5.02, speed: 130, groups: [['sirocco', 6, 'loose'], ['caltrop', 6, 'loose']] },
   { mid: [220, 829, -1136], a: 620, b: 555, yaw: 0.81, h: 215, p: 2.14, h2: 52, q: 4.85, speed: 115, groups: [['billhook', 2, 'loose'], ['mistral', 3, 'vee']] },

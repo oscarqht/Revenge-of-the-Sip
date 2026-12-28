@@ -44,7 +44,17 @@ const p0 = await cam(); await drag(-260, 0); const p1 = await cam(); await wheel
 say(); say('Fleet'); await open('Full fleet');
 const fleet = () => page.evaluate(() => { const s = showroom.stage, f = s.free; return [...s.ships.values()].map((x) => { const p = s.locate(x); return { id: x.id, seen: x.group.visible && p.ahead && p.x1 > f.left && p.x0 < innerWidth - f.right && p.y1 > 0 && p.y0 < innerHeight - f.bottom, inside: p.x0 > f.left - 12 && p.x1 < innerWidth - f.right + 12 && p.y0 > -12 && p.y1 < innerHeight - f.bottom + 12, scale: x.group.scale.toArray().join(), px: p.x1 - p.x0, m: x.size.z }; }); });
 let all = await fleet(); check('Formation frames all twelve ships together', all.length === 12 && all.every((s) => s.seen && s.inside && s.scale === '1,1,1'), all.map((s) => `${s.id} ${s.px.toFixed(0)}px`).join(', ')); 
-const labels = () => page.evaluate(() => { const f = showroom.stage.free, t = [...document.querySelectorAll('.tag')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => ({ n: e.querySelector('b').textContent, r: e.getBoundingClientRect() })), bad = []; t.forEach((a, i) => { if (a.r.left < f.left || a.r.right > innerWidth - f.right || a.r.top < 0 || a.r.bottom > innerHeight - f.bottom) bad.push(`${a.n} runs under a panel`); t.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) bad.push(`${a.n} over ${b.n}`); }); }); return { count: t.length, bad }; });
+const labels = () => page.evaluate(() => {
+  const s = showroom.stage, f = s.free, bad = [];
+  const t = [...document.querySelectorAll('.tag')].filter((e) => getComputedStyle(e).visibility === 'visible').map((e) => ({ n: e.querySelector('b').textContent, r: e.getBoundingClientRect() }));
+  const hulls = [...s.ships.values()].map((ship) => ({ name: ship.spec.name, ...s.locate(ship) }));
+  t.forEach(({ n, r }, i) => {
+    if (r.left < f.left || r.right > innerWidth - f.right || r.top < f.top || r.bottom > innerHeight - f.bottom) bad.push(`${n} runs under a panel`);
+    for (const b of t.slice(i + 1)) if (r.left < b.r.right && b.r.left < r.right && r.top < b.r.bottom && b.r.top < r.bottom) bad.push(`${n} over ${b.n}`);
+    for (const p of hulls) if (r.left < p.x1 && p.x0 < r.right && r.top < p.y1 && p.y0 < r.bottom) bad.push(`${n} covers the hull of ${p.name}`);
+  });
+  return { count: t.length, bad };
+});
 let marks = await labels(); check('Formation labels every ship without overlap', marks.count === 12 && !marks.bad.length, marks.bad.join(', '));
 const f0 = await cam(); await drag(140, 0); const f1 = await cam(); await wheel(-240, 3); const f2 = await cam(); check('Formation can be turned and zoomed', turned(f0, f1) > 0.03 && f2.r < f1.r, `${((turned(f0, f1) * 180) / Math.PI).toFixed(0)}° of parallax`);
 await page.getByRole('button', { name: 'Line-up' }).click(); await settle(); all = await fleet(); const ratio = all.map((s) => s.px / s.m), mid = ratio.slice().sort((a, b) => a - b)[ratio.length >> 1]; marks = await labels(); check('Line-up labels every ship without overlap', marks.count === 12 && !marks.bad.length, marks.bad.join(', '));
@@ -58,6 +68,15 @@ await page.keyboard.press('h'); await settle(500); const hidden = await page.loc
 await auto.click(); await settle(2200); const r0 = await cam(); await settle(1500); check('Auto-rotate turns the ship', turned(r0, await cam()) > 0.03); await auto.click();
 for (const [name, what] of [['Hollow Crown', 'Ship page'], ['Full fleet', 'Fleet page']]) { await open(name);
 for (const [w, h] of [[1920, 1080], [2560, 1440], [1280, 720], [1024, 640], [760, 800]]) { await page.setViewportSize({ width: w, height: h }); await settle(500); const bad = await page.evaluate(() => { const box = (q) => document.querySelector(q).getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, g = box('.gallery'), d = box('#dossier'), b = box('.bar'), out = []; if (hit(g, b)) out.push('gallery and bar'); if (hit(d, b)) out.push('dossier and bar'); if (d.bottom > innerHeight || b.right > innerWidth) out.push('off screen'); const nav = document.querySelector('.gallery'); if (nav.scrollHeight > nav.clientHeight + 1) out.push('gallery is cut off'); for (const e of document.querySelectorAll('.chart .mark')) { const m = e.getBoundingClientRect(); if (m.width && m.right > d.right + 1) out.push('chart wider than its panel'); } for (const e of document.querySelectorAll('button, h2, .role, dd')) if (e.scrollWidth > e.clientWidth + 1) out.push(`clipped ${e.textContent}`); const s = showroom.stage, f = s.free, p = s.focus && s.locate(s.focus); if (p && (p.x0 < f.left - 14 || p.x1 > innerWidth - f.right + 14 || p.y0 < f.top - 14 || p.y1 > innerHeight - f.bottom + 14)) out.push('ship runs under a panel'); return out; }); if (name === 'Full fleet') { await settle(900); bad.push(...(await labels()).bad); } check(`${what} holds at ${w} x ${h}`, !bad.length, bad.join(', ')); } }
+
+for (const name of ['Formation', 'Line-up']) {
+  await page.getByRole('button', { name, exact: true }).click(); await settle();
+  for (const [width, height] of [[1366, 768], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height }); await settle(1400);
+    const { count, bad } = await labels();
+    check(`${name} keeps all labels clear of hulls at ${width} x ${height}`, count === 12 && !bad.length, bad.join(', '));
+  }
+}
 
 say(); say('Speed, live at 1440 x 900 with the page choosing its own resolution'); await page.setViewportSize({ width: 1440, height: 900 }); await settle(500);
 for (const name of ['Sirocco', 'Harmattan', 'Portcullis', 'Hollow Crown', 'Tessera', 'Full fleet']) { await open(name); const fps = await page.evaluate(() => new Promise((done) => { let n = 0, t0 = 0; const f = (t) => { if (!t0) t0 = t; if (t - t0 > 2500) return done((n * 1000) / (t - t0)); n++; requestAnimationFrame(f); }; requestAnimationFrame(f); })); check(`${name} runs smoothly`, fps > 40, `${fps.toFixed(0)} frames a second at ${(await page.evaluate('showroom.quality.scale')).toFixed(2)}x`); }

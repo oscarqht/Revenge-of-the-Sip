@@ -1,16 +1,17 @@
+import { broadside } from '../core/broadside.js';
 import { ALLY, GREYS, shade } from '../core/palette.js';
-import { Loft, at, oct, round } from '../core/loft.js';
-import { box, cylinder, lathe, prism, tube } from '../core/parts.js';
+import { Loft, at, round } from '../core/loft.js';
+import { box, cylinder, prism, tube } from '../core/parts.js';
 import { pose } from '../core/builder.js';
-import { beacon, glow, greebles, greebleStrip, letter, mast, nozzle, plates, strip, turret, vent } from '../core/fittings.js';
-import { tier, wheelhouse, wing } from '../core/shapes.js';
+import { beacon, greebles, greebleStrip, letter, mast, nozzle, plates, turret, vent } from '../core/fittings.js';
+import { tier, wheelhouse } from '../core/shapes.js';
 
-const { bone, chalk, saffron, slate, dusk, steel, gun, lamp, red } = ALLY;
+const { bone, chalk, saffron, slate, dusk, steel, lamp, red } = ALLY;
 
 /** Hull outline: 0 side, 1 shoulder, 2 deck, 3 shoulder, 4 side, 5 belt, 6 bilge, 7 keel, 8 bilge, 9 belt. */
 const form = (w, t, k) => [[w, -0.24 * k], [w, 0.5 * t], [w * 0.7, t], [-w * 0.7, t], [-w, 0.5 * t], [-w, -0.24 * k], [-w * 0.97, -0.36 * k], [-w * 0.4, -k], [w * 0.4, -k], [w * 0.97, -0.36 * k]];
 
-/** Allied flak corvette: a slim hull between two great wheels of guns, so no direction is left uncovered. */
+/** Allied flak corvette: a short, broad arrowhead with a fan of outboard flak guns. */
 export function tramontane(b) {
   b.tint = bone;
   const hull = new Loft([
@@ -41,7 +42,7 @@ export function tramontane(b) {
   b.add(tube([[0, 1.5, -43.3], [0, 2.9, -41.9]], 0.055, 8), { mat: 'mech', tint: steel, metal: 1 });
   for (const y of [1.55, 2.2, 2.85]) b.add(box(2.6 - Math.abs(y - 2.2) * 1.4, 0.07, 0.16, 0), { mat: 'mech', tint: steel, metal: 1, at: [0, y, -42.6 + (y - 2.2)] });
 
-  // Bridge island ahead of the wheels, funnel deck behind it.
+  // Forward bridge and aft heat exchangers.
   tier(b, { x: 0, y: 3.6, z: -7.2, w: 6.0, h: 2.2, l: 11.6, tint: bone }); tier(b, { x: 0, y: 5.75, z: -8.0, w: 4.8, h: 1.9, l: 8.2, tint: chalk });
   b.with(pose(0, 7.6, -9.6), () => {
     wheelhouse(b, { at: [0, 0.8, 0], w: 7.4, h: 1.6, l: 3.9, bevel: 0.14, tx: 0.94, tz: 0.8, sz: 0.28, tint: bone, from: 0.66, tall: 0.56, front: 13, side: 6, lamp }); b.add(box(7.7, 0.2, 4.2, 0.05), { tint: saffron, at: [0, 0.12, 0] });
@@ -56,36 +57,28 @@ export function tramontane(b) {
   b.with(pose(0, 5.55, 15.6), () => turret(b, 1.9, { tint: bone, accent: saffron, yaw: Math.PI, pitch: 0.14 }));
   b.add(tube([[0, 6.8, 26.3], [0, 8.5, 26.9], [0, 8.5, 28.4]], 0.16, 10), { mat: 'mech', tint: GREYS[0], metal: 1 });
 
-  // The wheels. Each rim is a ring of armour carrying twenty radial flak mounts.
   b.mirror((_, side) => {
-    const X = 10.4, Z = 2, R = 11.6, NS = 60, rim = new Loft(Array.from({ length: NS + 1 }, (_v, k) => { const a = (k / NS) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return { p: (k / NS) * Math.PI * 2 * R, o: [X, s * R, Z + c * R], ax: [1, 0, 0], ay: [0, s, c], poly: oct(2.35, 1.35, 1.75, { side: 0.55, keel: 0.55, deck: 0.72, floor: 0.62 }) }; }), {
-      chamfer: 0.09, seed: 23, caps: [false, false], paint: (j, p) => { const q = (p / (Math.PI * 2 * R)) * 4, band = Math.abs(q - Math.round(q)) < 0.055; return j === 2 ? { tint: dusk } : j === 6 ? { tint: slate, windows: 0.3 } : band ? { tint: saffron } : { tint: j === 0 || j === 4 ? bone : chalk, windows: j === 0 || j === 4 ? 0.5 : 0 }; },
+    const delta = broadside(b, [
+      [-36, 1.1, 1.8, 1.6], [-23, 2.2, 8.5, 2.4], [4, 2.6, 22.5, 3.7],
+      [18, 2.6, 32, 4.3], [23, 2.6, 32, 4.3], [27, 2.6, 21, 3.9], [35, 2.1, 14.8, 3.2],
+    ], 1);
+    for (const z of [-10, 0, 10, 20]) b.with(delta.frame(4, 0.53, z, 0.08), () => {
+      turret(b, 2.12, { tint: bone, accent: red, barrels: 3, pitch: 0.22, yaw: -0.41 });
     });
-    b.add(rim.part()); const C = Math.PI * 2 * R;
-    for (const j of [0, 4]) plates(b, rim, j, { p: [0.6, C - 0.6], rows: 1, s: [0.08, 0.92], len: [2.2, 4.4], gap: 0.16, h: [0.08, 0.2], tints: [bone, chalk, shade(bone, 0.9)], skip: 0.18, worn: true }); plates(b, rim, 6, { p: [0.6, C - 0.6], rows: 2, len: [1.8, 3.6], gap: 0.16, h: [0.06, 0.18], tints: [slate, dusk], skip: 0.2, worn: true });
-    for (let k = 0; k < 20; k++) b.with(rim.frame(2, 0.5, ((k + 0.5) / 20) * C, 0), () => {
-      b.add(box(2.7, 0.34, 2.5, 0.08), { tint: chalk, at: [0, 0.14, 0] }); b.add(box(2.2, 1.05, 1.9, 0.12, { tx: 0.8, tz: 0.72, wear: true }), { tint: k % 5 === 2 ? saffron : bone, at: [0, 0.72, 0] }); b.add(box(0.9, 0.5, 1.3, 0.06), { mat: 'mech', tint: gun, metal: 0.8, at: [0, 1.35, 0] });
-      for (const x of [-0.62, 0.62]) for (const z of [-0.34, 0.34]) b.add(lathe([[0.0001, -3.7], [0.07, -3.7], [0.15, -3.55], [0.15, -3.0], [0.095, -2.9], [0.10, -1.7], [0.16, -1.6], [0.18, 0]], 8), { mat: 'mech', tint: [0.24, 0.24, 0.25], metal: 1, soot: 0.15, at: [x, 0.95, z], rot: [Math.PI / 2, 0, 0] });
-      for (const e of [-1, 1]) b.add(cylinder(0.34, 0.7, 12, 0.05), { mat: 'mech', tint: GREYS[0], metal: 0.8, at: [e * 1.28, 0.56, 0], rot: [0, 0, 0] });
-      glow(b, box(0.5, 0.06, 0.12, 0), [1, 0.62, 0.3], 3.5, { at: [0, 1.0, -0.82] });
+    for (const z of [-6, 9, 20]) b.with(delta.frame(10, 0.5, z, 0.07), () => turret(b, 1.42, { tint: chalk, pitch: 0.18 }));
+    b.with(delta.frame(7, 0.55, 17, 0.12), () => vent(b, 4, 8, { tint: dusk, n: 8, h: 0.36, heat: [1, 0.33, 0.06] }));
+    // Paired flak towers stand clear of the bridge with a field of fire below the keel too.
+    b.with(pose(18.4, 0, 12), () => {
+      for (const sign of [-1, 1]) b.with(pose(0, 0, 0, 0, 0, sign < 0 ? Math.PI : 0), () => {
+        const high = sign > 0 ? 12.6 : 10.4;
+        tier(b, { y: 0, z: 2, w: 8.2, h: high, l: 19, tx: 0.58, tz: 0.45, sz: 3.5, tint: chalk });
+        b.add(box(6, 1.14, 11.4, 0.18, { tz: 0.82 }), { tint: red, at: [0, high - 1, 5.2] });
+        b.with(pose(0, high, 5), () => turret(b, 4.3, { tint: bone, accent: red, pitch: 0.28, barrels: 3 }));
+      });
     });
-    // Hub, axle and eight spokes left open to the sky.
-    b.add(lathe([[0.0001, -2.6], [1.5, -2.6], [2.3, -2.1], [2.7, -1.2], [2.7, 1.2], [2.3, 2.1], [1.5, 2.6], [0.0001, 2.6]], 32, { crease: 0.7 }), { tint: bone, at: [X, 0, Z], rot: [0, Math.PI / 2, 0] });
-    for (const x of [-1.3, 1.3]) b.add(lathe([[2.72, -0.22], [2.95, -0.12], [2.95, 0.12], [2.72, 0.22]], 32), { mat: 'mech', tint: steel, metal: 1, at: [X + x, 0, Z], rot: [0, Math.PI / 2, 0] });
-    b.add(lathe([[1.0, 2.62], [1.05, 2.9], [0.7, 3.1], [0.0001, 3.1]], 28), { tint: saffron, at: [X, 0, Z], rot: [0, Math.PI / 2, 0] }); b.add(cylinder(1.9, 5.4, 28, 0.2), { mat: 'mech', tint: gun, metal: 0.85, at: [X - 5.0, 0, Z], rot: [0, Math.PI / 2, 0] });
-    for (const x of [-6.6, -5.6, -4.6]) b.add(lathe([[1.92, -0.2], [2.25, -0.1], [2.25, 0.1], [1.92, 0.2]], 28), { mat: 'mech', tint: steel, metal: 1, at: [X + x + 0.4, 0, Z], rot: [0, Math.PI / 2, 0] });
-    for (let k = 0; k < 8; k++) b.with(pose(X, 0, Z, (k * Math.PI) / 4 + Math.PI / 8, 0, 0), () => {
-      b.add(new Loft([2.3, 4.2, 8.4, 10.1].map((y, q) => ({ p: y, o: [0, y, 0], ax: [1, 0, 0], ay: [0, 0, 1], poly: oct([1.35, 0.95, 0.85, 1.4][q], [0.95, 0.62, 0.55, 1.0][q], [0.95, 0.62, 0.55, 1.0][q], { side: 0.5, deck: 0.6 }) })), { chamfer: 0.05, seed: 31 + k, paint: (j) => ({ tint: j % 4 === 2 ? dusk : k % 2 ? chalk : bone }) }).part(), { wear: 1 });
-      b.with(pose(0.82, 6.4, 0, 0, 0, -Math.PI / 2), () => b.with(pose(0, 0, 0, 0, Math.PI / 2, 0), () => greebles(b, 0.8, 3.4, { h: 0.24, cell: 0.55 }))); b.add(tube([[-0.2, 3.2, 0.85], [-0.2, 6.4, 0.72], [-0.2, 9.6, 1.0]], 0.09, 6), { mat: 'mech', tint: GREYS[1], metal: 1 });
-    });
-    for (let k = 0; k < 4; k++) b.with(pose(X, 0, Z, (k * Math.PI) / 2, 0, 0), () => beacon(b, 2.5, R + 0.2, 0, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.2, { power: 16, rot: [0, 0, -Math.PI / 2] }));
-    // Braces from the hull to the axle housing.
-    for (const [z0, z1, y] of [[-6, 0.4, 1.6], [10, 3.6, 1.6], [-6, 0.4, -2.2], [10, 3.6, -2.2]]) b.add(tube([[3.7, y, z0], [5.6, y * 0.7, (z0 + z1) / 2], [7.4, y * 0.45, z1]], 0.3, 10), { mat: 'mech', tint: GREYS[0], metal: 1 });
-
-    b.add(wing([{ o: [3.3, 1.2, 25], chord: 8.6, t: 0.9 }, { o: [9.6, 2.6, 31.2], chord: 4.0, t: 0.34 }], { up: [-0.22, 0.975, 0], seed: 41, chamfer: 0.04, cuts: [4.2, 5.6], paint: (j, p) => (j === 4 ? { tint: steel, metal: 1 } : p > 4.2 && p < 5.6 ? { tint: saffron } : j > 4 ? { tint: slate } : null) }).part(), { wear: 1 });
-    b.add(wing([{ o: [2.6, -2.4, 26], chord: 7.4, t: 0.8 }, { o: [6.6, -6.4, 31.6], chord: 3.2, t: 0.3 }], { up: [0.7, 0.7, 0], seed: 43, chamfer: 0.04, paint: (j) => (j === 4 ? { tint: steel, metal: 1 } : { tint: slate }) }).part(), { wear: 1 });
-    for (const z of [-23, 13.5]) b.with(hull.frame(8, 0.3, z, 0), () => b.with(pose(0, 0.12, 0), () => turret(b, 1.1, { tint: chalk, pitch: 0.15 })));
-    strip(b, hull, 0, 0.9, -24, 5, 0.12); beacon(b, 3.56, 1.2, -20, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.18, { power: 16, rot: [0, 0, -Math.PI / 2] });
+    beacon(b, 31.92, 1.45, 20, side > 0 ? [0.08, 1, 0.35] : [1, 0.07, 0.04], 0.23);
+    b.with(pose(7.35, 0, 35.65), () => nozzle(b, 2.1, { petals: 18, power: 9, plume: 6 }));
+    b.socket(side > 0 ? 'engineR' : 'engineL', 7.35, 0, 38.07);
     b.with(pose(2.05, 0.9, 36.4), () => nozzle(b, 1.12, { petals: 18, power: 9, plume: 7 }));
   });
   b.with(pose(0, -1.3, 36.6), () => nozzle(b, 1.75, { petals: 24, power: 10, plume: 7 })); b.socket('engine', 0, -1.3, 38.4);

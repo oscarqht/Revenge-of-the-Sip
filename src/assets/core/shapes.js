@@ -1,3 +1,4 @@
+import { pose } from './builder.js';
 import { Loft } from './loft.js';
 import { box, lathe, tube } from './parts.js';
 import { glow } from './fittings.js';
@@ -31,7 +32,7 @@ export function hoop(b, w, h, y, z, r, o) {
 }
 
 /** Pilot's office: ejection seat, consoles, stick and lit displays. Origin at the seat pan. */
-export function cockpit(b, { trim, screen = [0.25, 0.75, 1], w = 0.46 } = {}) {
+export function cockpit(b, { trim, screen = [0.25, 0.75, 1], panel = 0.42, w = 0.46 } = {}) {
   const dark = [0.045, 0.047, 0.052], soft = [0.10, 0.095, 0.085];
   b.add(box(w, 0.13, 0.5, 0.03), { tint: soft, at: [0, 0, 0] }); b.add(box(w * 1.06, 0.2, 0.6, 0.03), { tint: dark, at: [0, -0.15, 0.02] });
   b.add(box(w, 0.8, 0.13, 0.035, { tx: 0.82 }), { tint: soft, at: [0, 0.42, 0.3], rot: [0.24, 0, 0] });
@@ -42,8 +43,26 @@ export function cockpit(b, { trim, screen = [0.25, 0.75, 1], w = 0.46 } = {}) {
     b.add(box(0.17, 0.12, 0.95, 0.02), { tint: dark, at: [0.45, 0.1, -0.28] });
     for (let k = 0; k < 5; k++) glow(b, box(0.03, 0.012, 0.03), k % 2 ? screen : [1, 0.55, 0.15], 0.8, { at: [0.42 + (k % 2) * 0.06, 0.167, -0.62 + k * 0.13] });
   });
-  b.add(box(0.98, 0.3, 0.26, 0.05, { tz: 0.5, sz: -0.05 }), { tint: dark, at: [0, 0.2, -1.05] });
-  for (const [x, s] of [[-0.29, 0.2], [0, 0.24], [0.29, 0.2]]) glow(b, box(s, 0.13, 0.008), screen, 0.75, { at: [x, 0.22, -0.905], rot: [-0.26, 0, 0] });
+  // The same angled instrument binnacle is visible through the glass and from the seat.
+  b.add(box(0.88, panel, 0.21, 0.04), { tint: dark, at: [0, panel / 2, -1.045] });
+  b.with(pose(0, panel, -1.04, -0.3), () => {
+    b.add(box(0.96, 0.28, 0.2, 0.035, { tx: 0.92 }), { tint: dark });
+    b.add(box(0.84, 0.016, 0.08, 0.005), { tint: trim, at: [0, 0.117, 0.085] });
+    const tick = (x, y, width, height, colour = screen) => glow(b, box(width, height, 0.002), colour, 1.45, { at: [x, y, 0.112] });
+    for (const x of [-0.28, 0, 0.28]) {
+      b.add(box(0.247, 0.166, 0.014, 0.005), { mat: 'mech', tint: soft, at: [x, 0, 0.1] });
+      glow(b, box(0.226, 0.145, 0.002), screen, 0.09, { at: [x, 0, 0.108] });
+    }
+    const amber = [1, 0.45, 0.12];
+    for (let k = 0; k < 7; k++) {
+      const h = 0.035 + 0.008 * ((k * 5 + 2) % 7);
+      tick(-0.36 + k * 0.027, h / 2 - 0.043, 0.014, h, k === 6 ? amber : screen);
+      tick(0.212, 0.049 - k * 0.016, 0.016, 0.006, k < 2 ? amber : screen);
+      tick(0.286, 0.049 - k * 0.016, 0.042 + 0.015 * (k % 4), 0.004);
+    }
+    for (const e of [-1, 1]) { tick(e * 0.057, 0, 0.066, 0.004); tick(e * 0.024, -0.009, 0.004, 0.021); }
+    for (let k = -2; k <= 2; k++) tick(0, 0.024 * k, k ? 0.024 : 0.01, 0.004, k ? screen : amber);
+  });
   b.add(tube([[0.0, -0.05, -0.42], [0.0, 0.14, -0.44], [0.0, 0.24, -0.41]], 0.018, 8), { tint: dark });
   b.add(box(0.045, 0.1, 0.05, 0.012), { tint: dark, at: [0, 0.27, -0.41] });
 }

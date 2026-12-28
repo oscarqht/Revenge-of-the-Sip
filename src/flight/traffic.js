@@ -2,19 +2,20 @@ import * as THREE from 'three';
 import { rng } from '../assets/core/random.js';
 import { LANES } from './lanes.js';
 
-const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0), E = new THREE.Euler(0, 0, 0, 'YXZ'), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), Q = new THREE.Quaternion();
+const TAU = Math.PI * 2, E = new THREE.Euler(0, 0, 0, 'YXZ'), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), Q = new THREE.Quaternion();
 export const SMALL = ['sirocco', 'mistral', 'zonda', 'caltrop', 'billhook'];
 
 /**
  * The large ships. Each cruises a wide level circle of its own around the middle of the flying area:
  * ring radius and height in metres, speed in metres a second (negative runs the other way), and where on the ring it starts.
+ * Bank is a roll in radians about the fore-aft axis. Escorts and collision blocks share that frame.
  */
 export const CRUISERS = [
-  { id: 'hollow-crown', ring: 3300, y: 820, speed: 14, from: 0.268 },
+  { id: 'hollow-crown', ring: 4490, y: 546, speed: 15, from: 0.257, bank: -0.71 },
   { id: 'harmattan', ring: 2100, y: -560, speed: -16, from: 0.121 },
-  { id: 'portcullis', ring: 3700, y: -820, speed: 13, from: 0.08 },
-  { id: 'bardiche', ring: 1500, y: 520, speed: -18, from: 0.178 },
-  { id: 'ranseur', ring: 2700, y: 40, speed: -20, from: 0.166 }, { id: 'ranseur', ring: 2700, y: 40, speed: -20, from: 0.784 },
+  { id: 'portcullis', ring: 3840, y: -579, speed: 13.5, from: 0.08, bank: -0.24 },
+  { id: 'bardiche', ring: 1440, y: 492, speed: -19, from: 0.155, bank: 0.54 },
+  { id: 'ranseur', ring: 2700, y: 40, speed: -20, from: 0.166, bank: 0.47 }, { id: 'ranseur', ring: 2700, y: 40, speed: -20, from: 0.784, bank: 0.47 },
   { id: 'levanter', ring: 1250, y: -210, speed: 22, from: 0.232 }, { id: 'levanter', ring: 1250, y: -210, speed: 22, from: 0.76 },
   { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.323 }, { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.063 }, { id: 'tramontane', ring: 1900, y: 190, speed: 24, from: 0.755 },
 ];
@@ -25,11 +26,11 @@ const tunnel = (s) => [[s * 34, 20, 640], [s * 34, 18, 430], [s * 32, 16, 0], [s
 export const ESCORTS = [
   { host: 1, loop: tunnel(1), speed: 62, groups: [['sirocco', 3, 'thread'], ['mistral', 2, 'thread'], ['sirocco', 2, 'thread'], ['mistral', 2, 'thread']] },
   { host: 1, loop: tunnel(-1), speed: 62, groups: [['mistral', 2, 'thread'], ['sirocco', 3, 'thread'], ['mistral', 3, 'thread'], ['sirocco', 1, 'thread']] },
-  { host: 2, loop: oval(190, 80, 600, 130), speed: 58, groups: [['caltrop', 5, 'loose'], ['caltrop', 2, 'loose'], ['caltrop', 6, 'loose'], ['caltrop', 2, 'loose']] },
-  { host: 0, loop: oval(620, 40, 1180, 170), speed: 96, groups: [['billhook', 5, 'vee'], ['billhook', 2, 'loose'], ['caltrop', 6, 'loose'], ['billhook', 3, 'loose']] },
-  { host: 3, loop: oval(150, 0, 430, 70, 1), speed: 54, groups: [['billhook', 3, 'vee'], ['billhook', 1, 'loose'], ['billhook', 2, 'loose']] },
-  { host: 4, stations: [['caltrop', -60, 20, -40], ['caltrop', -74, -10, 0], ['caltrop', 60, 26, 30], ['caltrop', 72, -14, -10]] },
-  { host: 5, stations: [['billhook', -62, 10, -60], ['billhook', 62, 10, -60]] },
+  { host: 2, loop: oval(238, 70, 648, 110), speed: 48, groups: [['caltrop', 5, 'loose'], ['caltrop', 2, 'loose'], ['caltrop', 6, 'loose'], ['caltrop', 2, 'loose']] },
+  { host: 0, loop: oval(950, 75, 1050, 130), speed: 96, groups: [['billhook', 5, 'vee'], ['billhook', 2, 'loose'], ['caltrop', 6, 'loose'], ['billhook', 3, 'loose']] },
+  { host: 3, loop: oval(358, 31, 389, 22, 1), speed: 55, groups: [['billhook', 3, 'vee'], ['billhook', 1, 'loose'], ['billhook', 2, 'loose']] },
+  { host: 4, stations: [['caltrop', -60, 51, -40], ['caltrop', -74, -34, 0], ['caltrop', 60, 55, 30], ['caltrop', 72, -34, -10]] },
+  { host: 5, stations: [['billhook', -62, 61, -60], ['billhook', 62, 61, -60]] },
   { host: 6, stations: [['sirocco', -78, 14, 30], ['sirocco', 78, 14, 30]] }, { host: 7, stations: [['zonda', -88, 4, 60], ['mistral', 74, 18, -20]] },
   { host: 8, stations: [['mistral', -46, 10, 24], ['mistral', 46, 10, 24]] }, { host: 10, stations: [['zonda', 58, 0, 40]] },
 ];
@@ -93,7 +94,7 @@ export class Traffic {
 
   poseLarge(c, t, pos, quat, vel) {
     const a = c.from * TAU + (c.speed / c.ring) * t, s = Math.sign(c.speed), dx = -Math.sin(a) * s, dz = Math.cos(a) * s;
-    pos.set(Math.cos(a) * c.ring, c.y, Math.sin(a) * c.ring); quat.setFromAxisAngle(UP, Math.atan2(-dx, -dz)); vel.set(dx, 0, dz).multiplyScalar(Math.abs(c.speed));
+    pos.set(Math.cos(a) * c.ring, c.y, Math.sin(a) * c.ring); quat.setFromEuler(E.set(0, Math.atan2(-dx, -dz), c.bank || 0)); vel.set(dx, 0, dz).multiplyScalar(Math.abs(c.speed));
   }
   /** Where a small craft is at time t. */
   pose(c, t, pos, quat, vel) {
@@ -130,17 +131,30 @@ export class Traffic {
     // The nearest point of the pass lies off to one side, square to both paths, with the wingmen on the far side of the leader.
     const over = new THREE.Vector3().crossVectors(dir, forward).normalize(), side = new THREE.Vector3().crossVectors(over, dir).normalize(), a = r() < 0.6 ? (r() < 0.5 ? 0 : Math.PI) + (r() - 0.5) * 0.9 : r() * TAU, off = over.multiplyScalar(Math.cos(a)).addScaledVector(side, Math.sin(a)).normalize(), miss = 20 + r() * 26 + player.radius * 0.6 + this.shapes.get(id).radius * 0.6;
     const quat = new THREE.Quaternion().setFromEuler(E.set(climb, -heading, (r() - 0.5) * 0.7)), origins = Array.from({ length: 3 }, (_, k) => target.clone().addScaledVector(off, miss + k * ROOM[id] * 1.4).addScaledVector(dir, -speed * meet - k * ROOM[id] * 1.5));
-    for (let k = 0; k < count; k++) if (!this.isClear(origins[k], dir, speed, now, 14, this.shapes.get(id).radius)) return false;
+    for (let k = 0; k < count; k++) if (!this.isClear(origins[k], dir, speed, now, 14, this.shapes.get(id).radius, true)) return false;
     Object.assign(p, { born: now, meet, dir, speed, quat }); p.craft.forEach((c, k) => { c.away = k >= count; c.origin = origins[k]; if (c.id !== id) { const s = this.shapes.get(id); c.id = id; c.radius = s.radius; c.hull = s.hull; } }); return true;
   }
   /** Whether a straight run stays clear of every ship that keeps to the clock. */
-  isClear(from, dir, speed, now, seconds, radius) {
+  isClear(from, dir, speed, now, seconds, radius, wholePass = false) {
     const at = new THREE.Vector3(), pos = new THREE.Vector3(), quat = new THREE.Quaternion(), vel = new THREE.Vector3(), local = new THREE.Vector3(), away = new THREE.Vector3(), others = this.others ||= []; others.length = 0;
     for (const c of this.craft) if (!c.away && !c.pass) others.push(c);
-    for (let t = 0; t <= seconds; t += 0.25) {
-      at.copy(from).addScaledVector(dir, speed * t);
-      for (const c of this.large) { this.poseLarge(c, now + t, pos, quat, vel); if (local.copy(at).sub(pos).lengthSq() > (c.radius * 1.2 + 60) ** 2) continue; if (c.hull.touch(local.applyQuaternion(quat.invert()), radius + 22, away) > 0) return false; }
-      if (Math.abs(at.y) > 2200) return false;
+    if (Math.abs(from.y) > 2200 || Math.abs(from.y + dir.y * speed * seconds) > 2200) return false;
+    // A passing wing can stay near the player beyond the initial prediction. Its straight
+    // course is safe once its projection on dir is beyond the entire orbit of each hull.
+    // Player resets only need clearance for the requested flight time.
+    const padding = 22, along = from.dot(dir);
+    for (const c of this.large) {
+      const reach = c.radius * 1.2 + radius + padding, edge = Math.hypot(c.ring, c.y) + reach;
+      const end = wholePass ? (edge - along) / speed : seconds;
+      // Bound the travel between samples, including the motion of a turning ship's extremities.
+      const step = Math.min(0.25, 2 * padding / (speed + Math.abs(c.speed) * (1 + reach / c.ring)));
+      for (let t = 0; t <= end; t += step) {
+        at.copy(from).addScaledVector(dir, speed * t);
+        if (Math.abs(at.y - c.y) > reach || Math.abs(Math.hypot(at.x, at.z) - c.ring) > reach) continue;
+        this.poseLarge(c, now + t, pos, quat, vel);
+        if (local.copy(at).sub(pos).lengthSq() > reach * reach) continue;
+        if (c.hull.touch(local.applyQuaternion(quat.invert()), radius + padding, away) > 0) return false;
+      }
     }
     for (const c of others) {
       // Coarse steps first, then the closest approach within each step.

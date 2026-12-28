@@ -24,27 +24,27 @@ function shipMark(ship, spec, boxW, boxH) {
   return mark(c, c.width / 2, c.height / 2);
 }
 function buildGallery() {
-  const groups = [['Allied', FLEET.filter((s) => s.fleet === 'allied')], ['Enemy', FLEET.filter((s) => s.fleet === 'hostile')], ['Orbit', [EXTRA.tessera, EXTRA.fleet]]];
+  const groups = [['Allied fleet', FLEET.filter((s) => s.fleet === 'allied')], ['Droid fleet', FLEET.filter((s) => s.fleet === 'hostile')], ['Orbit', [EXTRA.tessera, EXTRA.fleet]]];
   for (const [title, items] of groups) {
     const list = make('ul');
     for (const it of items) {
-      const ship = stage.ships.get(it.id), icon = ship ? shipMark(ship, it, 72, 36) : it.id === 'tessera' ? mark(planetMark(76), 38, 38) : fleetMark(), b = make('button', { className: 'asset', type: 'button', onclick: () => select(it.id) }, icon, make('div', {}, make('b', { textContent: it.name }), make('span', { textContent: it.role })));
+      const ship = stage.ships.get(it.id), icon = ship ? shipMark(ship, it, 72, 36) : it.id === 'tessera' ? mark(planetMark(76), 38, 38) : fleetMark(), b = make('button', { className: 'asset', type: 'button', onclick: () => select(it.id) }, icon, make('div', {}, make('b', { textContent: it.name }), make('span', { textContent: it.type || it.role })));
       b.dataset.id = it.id; b.style.setProperty('--tone', TONE[it.fleet]); list.append(make('li', {}, b));
     }
-    $('gallery').append(make('h2', { textContent: title }), list);
+    $('gallery').append(make('h2', { textContent: title, className: items[0].fleet }), list);
   }
 }
 function fleetMark() {
   const c = document.createElement('canvas'); c.width = 168; c.height = 88; const g = c.getContext('2d');
-  for (const [id, view, x, y, w] of [['hollow-crown', 'side', 50, 0, 116], ['portcullis', 'side', 0, 6, 54], ['harmattan', 'top', 4, 58, 72], ['tramontane', 'side', 84, 66, 34], ['zonda', 'top', 124, 64, 18], ['sirocco', 'top', 148, 66, 16]]) { const s = stage.ships.get(id), k = silhouette(stage.renderer, s, view, w / s.size.z); g.drawImage(k, x, y); }
+  for (const [id, view, x, y, w] of [['hollow-crown', 'top', 88, 4, 76], ['harmattan', 'top', 2, 2, 76], ['portcullis', 'side', 24, 55, 39], ['sirocco', 'top', 0, 61, 18]]) { const s = stage.ships.get(id), k = silhouette(stage.renderer, s, view, w / s.size.z); g.drawImage(k, x, y); }
   return mark(c, 74, 39);
 }
 
 /* Dossier */
 function dossier(it) {
-  const box = $('dossier'), ship = stage.ships.get(it.id); box.replaceChildren(make('h2', { textContent: it.name }), make('p', { className: 'role', textContent: it.role })); box.style.setProperty('--accent', TONE[it.fleet]);
+  const box = $('dossier'), ship = stage.ships.get(it.id); box.replaceChildren(make('h2', { textContent: it.name }), make('p', { className: 'role', textContent: it.type || it.role })); box.style.setProperty('--accent', TONE[it.fleet]);
   if (it.id === 'fleet') {
-    box.append(make('p', { className: 'about', textContent: state.layout === 'lineup' ? 'Every ship at the same distance. Point at one and scroll to fly in; right-drag to slide along the line.' : 'Every ship at its true size. The fighters fill the frame only because they pass close to the camera.' }), scaleChart()); return;
+    box.append(make('p', { className: 'about', textContent: state.layout === 'lineup' ? 'All bows point left at the same distance. Scroll over a ship to zoom in. Right-drag to move along the line.' : 'Allied fighters cross the droid screen above Tessera. Select a ship’s name to inspect it, or switch to Line-up to compare lengths.' }), scaleChart()); return;
   }
   box.append(make('p', { className: 'about', textContent: it.about }));
   if (ship) box.append(facts([['Length', metres(ship.size.z)], ['Width', metres(ship.size.x)], ['Height', metres(ship.size.y)]]));
@@ -53,7 +53,7 @@ const facts = (rows) => make('dl', {}, ...rows.map(([k, v]) => make('div', {}, m
 let chart;
 function scaleChart() {
   if (chart) return chart;
-  const L = stage.ships.get('hollow-crown').size.z, k = 300 / L, fig = make('figure'), share = (px) => `${px / 3}%`; // sized as shares of the panel, which narrows in a small window
+  const L = stage.ships.get('hollow-crown').size.z, k = 165 / L, fig = make('figure'), share = (px) => `${px / 3}%`; // sized as shares of the panel, which narrows in a small window
   for (const { id } of FLEET.slice().sort((a, b) => stage.ships.get(b.id).size.z - stage.ships.get(a.id).size.z)) {
     const s = stage.ships.get(id), c = silhouette(stage.renderer, s, 'side', k * 2), i = mark(c, 0, 0); i.className = 'mark'; i.style.width = share(c.width / 2); i.style.height = 'auto'; i.style.aspectRatio = `${c.width} / ${c.height}`; i.style.background = TONE[byId(id).fleet]; i.title = `${byId(id).name}, ${metres(s.size.z)}`; fig.append(i);
   }
@@ -69,16 +69,29 @@ function drawBar() {
   if (byId(state.id)) views.replaceChildren(group(SHIP_VIEWS, look), group(byId(state.id).views, look)); else if (state.id === 'tessera') views.replaceChildren(group(GLOBE_VIEWS.slice(0, 3), look), group(GLOBE_VIEWS.slice(3), look)); else views.replaceChildren(group([{ id: 'formation', label: 'Formation' }, { id: 'lineup', label: 'Line-up' }], (v) => arrange(v.id)));
   const tools = make('div', { className: 'set' }); if (state.id !== 'fleet') tools.append(toggle('Auto-rotate', state.spin, () => setSpin(!state.spin), 'R')); if (byId(state.id)) tools.append(toggle('Show scale', state.scale, () => setScale(!state.scale), 'S')); tools.append(Object.assign(make('button', { type: 'button', textContent: 'Hide panels', title: 'Shortcut: H' }), { onclick: () => setPanels(false) })); $('tools').replaceChildren(tools);
 }
-function look(v) { state.view = v.id; if (state.id === 'tessera') stage.showGlobe(v, 2.2); else stage.showShip(state.id, v, 1.4); drawBar(); }
+function look(v) {
+  state.view = v.id;
+  if (v.at) { // Hold the close-up on its fitting until the viewer deliberately turns it.
+    state.spin = stage.spin = false;
+    if (state.scale) setScale(false);
+  }
+  if (state.id === 'tessera') stage.showGlobe(v, 2.2); else stage.showShip(state.id, v, 1.4);
+  drawBar();
+}
 function setSpin(on) { state.spin = stage.spin = on; drawBar(); }
-function setScale(on) { state.scale = on; tagShips(stage.measure(on) ? [state.id, SCALE_AGAINST[state.id]] : []); drawBar(); }
+function setScale(on) {
+  if (on && stage.view.at) look(SHIP_VIEWS[0]);
+  state.scale = on;
+  tagShips(stage.measure(on) ? [state.id, SCALE_AGAINST[state.id]] : []); drawBar();
+}
 function arrange(layout) { if (state.layout === layout) { stage.showFleet(layout); return; } state.layout = layout; state.view = layout; stage.cut(() => { stage.showFleet(layout); tagShips(FLEET.map((s) => s.id)); }); dossier(EXTRA.fleet); drawBar(); }
-function setPanels(on) { state.panels = on; $('panels').hidden = !on; $('reveal').hidden = on; $('labels').hidden = !on; measureFree(); if (!on) $('reveal').focus({ preventScroll: true }); }
+function setPanels(on) { state.panels = on; $('panels').hidden = !on; $('reveal').hidden = on; $('labels').hidden = !on; stage.refit(measureFree); if (!on) $('reveal').focus({ preventScroll: true }); }
 
 /* Selection */
 function select(id, instant = false) {
   if (!entry(id) || state.id === id) return;
   state.id = id; state.scale = false; tagShips([]); document.querySelectorAll('.asset').forEach((b) => (b.dataset.id === id ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  document.querySelector('.asset[aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
   const first = byId(id) ? SHIP_VIEWS[0] : id === 'tessera' ? GLOBE_VIEWS[0] : { id: state.layout }; state.view = first.id;
   dossier(entry(id)); drawBar(); const change = () => { measureFree(); if (byId(id)) stage.showShip(id, first); else if (id === 'tessera') stage.showGlobe(first); else { stage.showFleet(state.layout); tagShips(FLEET.map((s) => s.id)); } };
   if (instant) change(); else stage.cut(change);
@@ -95,25 +108,64 @@ function tagShips(ids) {
   $('labels').replaceChildren(...tags.map((t) => t.e)); $('labels').hidden = !tags.length || !state.panels;
 }
 function placeTags() {
-  const used = [], { h } = stage.size;
+  if (!state.panels || !tags.length) return;
+  const { w, h } = stage.size, f = stage.free, gap = w > 1100 ? 13 : 5;
+  const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
+  // Reserve every visible hull before the first label, then reserve each label as we go.
+  const used = [];
   for (const t of tags) {
-    t.w ??= t.e.offsetWidth; const p = stage.locate(t.ship), shown = p.ahead && t.ship.group.visible && stage.fade > 0.6; t.e.style.visibility = shown ? 'visible' : 'hidden'; if (!shown || !t.w) continue;
-    const f = stage.free, W = stage.size.w, x = Math.min(W - f.right - t.w - 6, Math.max(f.left + 6, (p.x0 + p.x1) / 2 - t.w / 2)); const top = f.top + 10; let y = Math.min(h - f.bottom - 44, Math.max(top, p.y0 - 42)), guard = 0; const clash = (q) => x < q.x + q.w + 8 && x + t.w + 8 > q.x && y < q.y + 34 && y + 34 > q.y;
-    while (used.some(clash) && guard++ < 12) y -= 36; if (y < top) y = top; used.push({ x, y, w: t.w }); t.e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; t.e.style.setProperty('--stem', `${Math.max(0, Math.min(190, p.y0 - y - 30))}px`); t.e.style.setProperty('--at', `${Math.round(Math.min(t.w - 5, Math.max(5, (p.x0 + p.x1) / 2 - x)))}px`);
+    t.w ??= t.e.offsetWidth; t.h ??= t.e.offsetHeight;
+    const p = stage.locate(t.ship), shown = p.ahead && t.ship.group.visible && stage.fade > 0.6 && p.x1 > f.left && p.x0 < w - f.right && p.y1 > f.top && p.y0 < h - f.bottom;
+    t.e.style.visibility = shown ? 'visible' : 'hidden';
+    t.bounds = shown && t.w ? p : null;
+    if (t.bounds) used.push(p);
+  }
+  for (const { e, w: width, h: height, bounds: p } of tags) {
+    if (!p) continue;
+    const mx = (p.x0 + p.x1) / 2, my = (p.y0 + p.y1) / 2;
+    const left = f.left + 4, right = w - f.right - width - 4, top = f.top + 4, bottom = h - f.bottom - height - 4;
+    const cx = clamp(mx - width / 2, left, right), cy = clamp(my - height / 2, top, bottom);
+    let x = cx, y = clamp(p.y0 - height - gap, top, bottom), best = Infinity;
+    const tryAt = (a, b) => {
+      const d = (a - cx) ** 2 + (b - cy) ** 2;
+      if (d >= best || a < left || a > right || b < top || b > bottom) return;
+      if (used.some((q) => a < q.x1 + 2 && a + width + 2 > q.x0 && b < q.y1 + 2 && b + height + 2 > q.y0)) return;
+      best = d; x = a; y = b;
+    };
+    tryAt(x, y);
+    if (!Number.isFinite(best)) {
+      // Allow an off-centre label to fit a narrow gap above or below the hull.
+      for (const a of [cx - width / 3, cx + width / 3]) {
+        tryAt(a, p.y0 - height - 3); tryAt(a, p.y1 + 3);
+      }
+      for (const q of used) {
+        tryAt(cx, q.y0 - height - 3); tryAt(cx, q.y1 + 3);
+        tryAt(q.x0 - width - 3, cy); tryAt(q.x1 + 3, cy);
+      }
+    }
+    used.push({ x0: x, x1: x + width, y0: y, y1: y + height });
+    const sx = clamp(mx, x, x + width), sy = clamp(my, y, y + height);
+    const dx = clamp(sx, p.x0, p.x1) - sx, dy = clamp(sy, p.y0, p.y1) - sy;
+    e.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    e.style.setProperty('--at', `${sx - x}px`); e.style.setProperty('--from', `${sy - y}px`);
+    e.style.setProperty('--stem', `${Math.max(0, Math.hypot(dx, dy) - 2)}px`);
+    e.style.setProperty('--angle', `${Math.atan2(-dx, dy)}rad`);
   }
 }
 
 /** The part of the window the panels leave open. A small window trims the dossier to a heading, so the scene gets the space below it. */
-const small = matchMedia('(max-width: 900px)');
+const small = matchMedia('(max-width: 900px), (max-height: 540px)');
 function measureFree() {
   const f = stage.free; if (!state.panels) { f.left = f.right = f.top = f.bottom = 0; return; }
   const g = document.querySelector('.gallery').getBoundingClientRect(), d = $('dossier').getBoundingClientRect(), b = document.querySelector('.bar').getBoundingClientRect();
-  f.left = g.right + 12; f.right = small.matches ? 12 : innerWidth - d.left + 12; f.top = small.matches ? d.bottom + 12 : 0; f.bottom = innerHeight - b.top + 6;
+  const strip = g.width >= innerWidth - 1;
+  f.left = strip ? 10 : g.right + 12; f.right = small.matches ? 12 : innerWidth - d.left + 12;
+  f.top = strip ? g.bottom + 10 : small.matches && d.right > g.right + 1 ? d.bottom + 12 : 0; f.bottom = innerHeight - b.top + 6;
 }
 
 /* Frame loop with a resolution that follows the machine */
 const quality = { scale: 1, top: 1, sum: 0, n: 0 };
-function resize() { quality.top = manual ? Number(params.get('scale') || 1) : Math.min(1.6, Math.max(1.25, devicePixelRatio)); quality.scale = quality.top; stage.refit(() => { stage.resize(innerWidth, innerHeight, quality.scale); measureFree(); stage.centreView(1); }); }
+function resize() { for (const t of tags) t.w = t.h = null; quality.top = manual ? Number(params.get('scale') || 1) : Math.min(1.6, Math.max(1.25, devicePixelRatio)); quality.scale = quality.top; stage.refit(() => { stage.resize(innerWidth, innerHeight, quality.scale); measureFree(); stage.centreView(1); }); }
 function tune(ms) {
   quality.sum += ms; if (++quality.n < 45) return; const mean = quality.sum / quality.n; quality.sum = quality.n = 0; state.fps = 1000 / mean;
   if (mean > 23 && quality.scale > 0.7) { quality.scale = Math.max(0.7, quality.scale * 0.86); stage.resize(innerWidth, innerHeight, quality.scale); }
@@ -135,6 +187,9 @@ async function start() {
   stage.size = { w: innerWidth, h: innerHeight, scale: 1 };
   await stage.load((text, k) => { $('step').textContent = text; $('fill').style.transform = `scaleX(${k})`; }); await document.fonts.ready;
   buildGallery(); $('panels').hidden = false; resize(); const asked = location.hash.slice(1); select(entry(asked) ? asked : 'sirocco', true); $('loading').classList.add('done');
+  // A wrap in the camera bar or a switch to the horizontal gallery changes the free area.
+  const panels = new ResizeObserver(() => stage.refit(() => { measureFree(); stage.centreView(1); }));
+  for (const el of document.querySelectorAll('.gallery, .dossier, .bar')) panels.observe(el);
   addEventListener('resize', resize); addEventListener('keydown', keys); addEventListener('hashchange', () => select(location.hash.slice(1))); $('reveal').onclick = () => setPanels(true);
   $('view').addEventListener('pointerdown', () => { state.view = null; document.querySelectorAll('.views [aria-pressed=true]').forEach((b) => state.id !== 'fleet' && b.setAttribute('aria-pressed', 'false')); });
   $('labels').addEventListener('wheel', (e) => { e.preventDefault(); $('view').dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });

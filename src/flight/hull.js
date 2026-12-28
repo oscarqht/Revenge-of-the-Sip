@@ -3,7 +3,7 @@ import * as THREE from 'three';
 const NEAR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 
 /**
- * A large ship's collision shape: a coarse grid of solid blocks laid over its plating, in ship space.
+ * A ship's collision shape: a coarse grid of solid blocks laid over its plating, in ship space.
  * Open spaces the eye can see through, such as the carrier's hangar tunnel, stay open to fly through.
  */
 export class BlockHull {
@@ -42,34 +42,54 @@ export class BlockHull {
 
   /** Test a ball in ship space. Returns how far it reaches into the hull, and sets `away` to the direction out. */
   touch(p, r, away) {
-    const { cell, min } = this, lo = (v, m) => Math.floor((v - r - m) / cell), hi = (v, m) => Math.floor((v + r - m) / cell); let depth = 0; away.set(0, 0, 0);
-    for (let z = lo(p.z, min.z); z <= hi(p.z, min.z); z++) for (let y = lo(p.y, min.y); y <= hi(p.y, min.y); y++) for (let x = lo(p.x, min.x); x <= hi(p.x, min.x); x++) {
+    const { cell, min } = this, lo = (v, m) => Math.max(0, Math.floor((v - r - m) / cell)), hi = (v, m, n) => Math.min(n - 1, Math.floor((v + r - m) / cell)); let depth = 0; away.set(0, 0, 0);
+    if (this.holds(p)) return r + this.exit(p, away);
+    const x1 = hi(p.x, min.x, this.nx), y1 = hi(p.y, min.y, this.ny), z1 = hi(p.z, min.z, this.nz);
+    for (let z = lo(p.z, min.z); z <= z1; z++) for (let y = lo(p.y, min.y); y <= y1; y++) for (let x = lo(p.x, min.x); x <= x1; x++) {
       if (!this.full(x, y, z)) continue;
       const bx = min.x + x * cell, by = min.y + y * cell, bz = min.z + z * cell, dx = p.x - Math.min(bx + cell, Math.max(bx, p.x)), dy = p.y - Math.min(by + cell, Math.max(by, p.y)), dz = p.z - Math.min(bz + cell, Math.max(bz, p.z)), d = Math.hypot(dx, dy, dz);
       if (d >= r) continue; const deep = r - d; depth = Math.max(depth, deep); if (d > 1e-6) { away.x += (dx / d) * deep; away.y += (dy / d) * deep; away.z += (dz / d) * deep; }
     }
-    if (depth && away.lengthSq() < 1e-6) this.exit(p, away); // the middle is already inside: head for the nearest open block
+    if (depth && away.lengthSq() < 1e-6) this.exit(p, away);
     if (depth) away.normalize(); return depth;
   }
+  /** Find the closest open face. A point already inside must clear the block as well as its radius. */
   exit(p, away) {
-    const { cell, min } = this, at = [Math.floor((p.x - min.x) / cell), Math.floor((p.y - min.y) / cell), Math.floor((p.z - min.z) / cell)];
-    for (let k = 1; k < 60; k++) for (const [a, b, c] of NEAR) if (!this.full(at[0] + a * k, at[1] + b * k, at[2] + c * k)) { away.set(a, b, c); return; }
-    away.set(0, 1, 0);
+    const { cell, min } = this;
+    const x = (p.x - min.x) / cell, y = (p.y - min.y) / cell, z = (p.z - min.z) / cell;
+    const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+    let best = Infinity;
+    for (const [a, b, c] of NEAR) {
+      let n = 1;
+      while (this.full(i + a * n, j + b * n, k + c * n)) n++;
+      const distance = n - 0.5 - ((x - i - 0.5) * a + (y - j - 0.5) * b + (z - k - 0.5) * c);
+      if (distance < best) { best = distance; away.set(a, b, c); }
+    }
+    return best * cell;
   }
 }
 
-/** A small ship's collision shape: one box, drawn in a little from the tips of its wings and spikes. */
-export class BoxHull {
-  constructor(box, keep = 0.8) { this.centre = box.getCenter(new THREE.Vector3()); this.half = box.getSize(new THREE.Vector3()).multiplyScalar(keep / 2); }
-  touch(p, r, away) {
-    const c = this.centre, h = this.half, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z, q = away.set(x - Math.min(h.x, Math.max(-h.x, x)), y - Math.min(h.y, Math.max(-h.y, y)), z - Math.min(h.z, Math.max(-h.z, z))), d = q.length();
-    if (d >= r) { q.set(0, 0, 0); return 0; } if (d > 1e-6) { q.divideScalar(d); return r - d; }
-    const gx = h.x - Math.abs(x), gy = h.y - Math.abs(y), gz = h.z - Math.abs(z), g = Math.min(gx, gy, gz); q.set(g === gx ? Math.sign(x) || 1 : 0, g === gy && g !== gx ? Math.sign(y) || 1 : 0, g === gz && g !== gx && g !== gy ? Math.sign(z) || 1 : 0); return r + g;
-  }
-}
-
-/** Balls that stand in for the player's ship when it meets a hull: along the keel line, and one out on each wing. */
+/** Sample the keel and the actual outboard hardpoints. The gap between the bomber drives stays open. */
 export function feelers(ship) {
-  const { size, centre } = ship, r = Math.max(1.6, size.y * 0.42), at = (x, z) => new THREE.Vector3(centre.x + x, centre.y * 0.4, centre.z + z);
-  return { r, points: [at(0, 0), at(0, -size.z / 2 + r), at(0, size.z / 2 - r), at(-size.x / 2 + r * 0.8, size.z * 0.08), at(size.x / 2 - r * 0.8, size.z * 0.08)] };
+  // Resolve the core first if several probes are fully embedded in the same step.
+  const { sockets, box, id } = ship, points = [new THREE.Vector3()], r = id === 'zonda' ? 1.8 : 1.45;
+  const row = (x, y, start, end) => {
+    const steps = Math.max(1, Math.ceil((end - start) / (1.9 * r)));
+    for (let i = 0; i <= steps; i++) points.push(new THREE.Vector3(x, y, THREE.MathUtils.lerp(start, end, i / steps)));
+  };
+  row(0, 0, box.min.z + r, id === 'zonda' ? 6.3 : box.max.z - r);
+  if (id === 'zonda') {
+    for (const { x, y, z } of [sockets.engineL, sockets.engineR]) {
+      row(x, y, -4.3, z - r);
+      points.push(new THREE.Vector3(x * 0.52, -0.6, 0));
+    }
+  } else {
+    for (const [name, tip] of Object.entries(sockets)) {
+      if (!name.startsWith('gun')) continue;
+      const x = tip.x, y = tip.y;
+      row(x * 0.92, y * 0.91, tip.z + r * 0.8, 3.2);
+      points.push(new THREE.Vector3(x * 0.56, y * 0.56, 2));
+    }
+  }
+  return { r, points };
 }
