@@ -1,5 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './versions.css';
+import { createFlightAudio } from './audio.js';
 import cartoon from './cartoon/index.js';
 import { createControls } from './controls.js';
 import { Craft, HANDLING } from './craft.js';
@@ -10,12 +11,15 @@ import serious from './serious/index.js';
 const $ = (id) => document.getElementById(id), params = new URLSearchParams(location.search), manual = params.has('manual');
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const VERSIONS = { serious, cartoon }, KEEP = 'captain-kopi-sip';
-const saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })(), save = () => { try { localStorage.setItem(KEEP, JSON.stringify({ ship: state.ship, invert: state.invert, version: state.version })); } catch { /* private window: settings last until the page closes */ } };
+const saved = (() => { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch { return {}; } })(), save = () => { try { localStorage.setItem(KEEP, JSON.stringify({ ship: state.ship, invert: state.invert, version: state.version, muted })); } catch { /* private window: settings last until the page closes */ } };
 /** The view to take off in when the player has just switched versions in flight. Read once, so a later reload opens the menu. */
 const CARRY = 'captain-kopi-flying', carried = (() => { try { const v = sessionStorage.getItem(CARRY); sessionStorage.removeItem(CARRY); return ['chase', 'cockpit'].includes(v) ? v : null; } catch { return null; } })();
 /** `screen` is versions, loading, choose, launch (the short cut to black between the two), fly or pause. */
 const state = { screen: 'versions', version: Object.hasOwn(VERSIONS, saved.version) ? saved.version : 'serious', ship: PILOTED.includes(saved.ship) ? saved.ship : 'sirocco', invert: saved.invert === true, view: 'chase', contacts: 0 };
 let world, controls, version, paint = 0;
+const audio = createFlightAudio();
+let muted = saved.muted === true;
+audio.mute(muted);
 
 /* Choosing a ship */
 /** Seconds a ship takes to turn through a right angle, flown for real. */
@@ -34,13 +38,13 @@ function pick(id) {
 }
 
 /* Screens */
-function show(screen) { state.screen = screen; $('choose').hidden = screen !== 'choose'; $('display').hidden = screen !== 'fly' && screen !== 'pause'; $('pause').hidden = screen !== 'pause'; document.body.dataset.screen = screen; frameShip(); paint = 2; }
+function show(screen) { state.screen = screen; if (screen !== 'fly') audio.play(false); $('choose').hidden = screen !== 'choose'; $('display').hidden = screen !== 'fly' && screen !== 'pause'; $('pause').hidden = screen !== 'pause'; document.body.dataset.screen = screen; frameShip(); paint = 2; }
 function choose() { controls.play(false); show('launch'); world.cut(() => { world.flight.restart(); world.look.pick = state.ship; world.place('berth'); show('choose'); document.querySelector('input[name=ship]:checked').focus({ preventScroll: true }); }); }
-function fly(view = 'chase') { if (state.screen !== 'choose') return; state.screen = 'launch'; state.view = view; controls.play(true); world.cut(() => { world.flight.choose(state.ship); world.flight.restart(); world.place(state.view); show('fly'); $('view').focus({ preventScroll: true }); }); }
+function fly(view = 'chase') { if (state.screen !== 'choose') return; state.screen = 'launch'; state.view = view; audio.play(true); controls.play(true); world.cut(() => { world.flight.choose(state.ship); world.flight.restart(); world.place(state.view); show('fly'); $('view').focus({ preventScroll: true }); }); }
 function restart() { world.flight.restart(); world.place(state.view); resume(); }
 let pausedAt = 0;
 function pause() { if (state.screen !== 'fly') return; pausedAt = performance.now(); controls.play(false); show('pause'); $('resume').focus({ preventScroll: true }); }
-function resume() { if (state.screen !== 'pause') return; show('fly'); controls.play(true); $('view').focus({ preventScroll: true }); }
+function resume() { if (state.screen !== 'pause') return; show('fly'); audio.play(true); controls.play(true); $('view').focus({ preventScroll: true }); }
 function setInvert(on) { state.invert = controls.invert = on; $('invert').checked = on; for (const id of ['climbKeys', 'climbThumb']) $(id).textContent = on ? 'Dive, climb' : 'Climb, dive'; $('climbRow').textContent = on ? 'Dive and climb' : 'Climb and dive'; save(); }
 function swapView() { if (state.screen !== 'fly') return; state.view = state.view === 'chase' ? 'cockpit' : 'chase'; world.place(state.view); }
 function reset() { if (state.screen !== 'fly') return; controls.rest(); world.cut(() => { world.flight.reset(); world.place(state.view); }); }
@@ -49,6 +53,7 @@ function reset() { if (state.screen !== 'fly') return; controls.rest(); world.cu
 const text = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 function draw() {
   const p = world.flight.player, aim = controls.aim; text($('speed'), String(Math.round(p.vel.length()))); text($('powerValue'), `${Math.round(p.power * 100)}%`); $('power').firstElementChild.style.transform = `scaleX(${p.power})`; $('power').setAttribute('aria-valuenow', Math.round(p.power * 100));
+  audio.updateEngines(world.flight, world.camera, state.view === 'cockpit');
   $('kopi').setAttribute('y', (7 + 31 * (1 - p.charge)).toFixed(1)); $('cup').classList.toggle('sipping', p.boosting); $('cup').classList.toggle('empty', p.spent); $('cup').setAttribute('aria-label', `Boost ${Math.round(p.charge * 100)}%`);
   text($('notice'), p.returning ? 'Edge of the traffic lanes. Turning you back.' : '');
   let at = null; if (aim.on) at = world.mark({ x: Math.sin(aim.yaw) * Math.cos(aim.pitch), y: Math.sin(aim.pitch), z: -Math.cos(aim.yaw) * Math.cos(aim.pitch) }); $('mark').hidden = !at; if (at) $('mark').style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
@@ -88,8 +93,16 @@ async function start() {
   await world.load((label, k) => { $('step').textContent = label; $('fill').style.transform = `scaleX(${k})`; }); await document.fonts.ready;
   controls = createControls($('view')); controls.lost = pause; setInvert(state.invert); buildChoices(); show('choose'); resize(); pick(state.ship); world.place('berth'); $('loading').classList.add('done'); if (!controls.touch.on) document.querySelector('input[name=ship]:checked').focus({ preventScroll: true });
   new ResizeObserver(resize).observe($('view')); $('choose').onsubmit = (e) => { e.preventDefault(); fly(); }; $('resume').onclick = resume; $('restart').onclick = restart; $('change').onclick = choose; $('swap').onclick = changeVersion; $('flip').onclick = $('flipPaused').onclick = flip; $('again').onclick = () => { resume(); reset(); }; $('invert').onchange = (e) => setInvert(e.target.checked);
+  if (audio.available) {
+    const mute = $('mute');
+    mute.closest('label').hidden = false;
+    mute.checked = muted;
+    mute.onchange = () => { muted = mute.checked; audio.mute(muted); save(); };
+    document.addEventListener('click', audio.retry);
+    document.addEventListener('keydown', audio.retry);
+  }
   controls.on('KeyC', swapView); controls.on('KeyR', reset); controls.on('KeyM', flip); controls.on('Escape', () => { if (state.screen === 'fly') pause(); else if (state.screen === 'pause' && performance.now() - pausedAt > 300) resume(); });
-  $('pause').addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; const all = [...$('pause').querySelectorAll('button, input')], edge = e.shiftKey ? all[0] : all.at(-1); if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); } });
+  $('pause').addEventListener('keydown', (e) => { if (e.key !== 'Tab') return; const all = [...$('pause').querySelectorAll('button, input')].filter((el) => el.getClientRects().length), edge = e.shiftKey ? all[0] : all.at(-1); if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); } });
   $('view').addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail(new Error('The graphics driver stopped the 3D view. Reload the page to start it again.')); });
   window.render_game_to_text = flightText;
   if (carried) { $('choose').hidden = true; fly(carried); }
@@ -101,7 +114,7 @@ async function start() {
     step(1 / 60);
   } else requestAnimationFrame((t) => { last = t; loop(t); }); window.flight = { world, state, controls, step, get quality() { return quality; }, ready: true };
 }
-function fail(e) { $('loading').className = 'loading failed'; $('step').textContent = e.message; window.flightError = String(e.stack || e); console.error(e); }
+function fail(e) { audio.play(false); $('loading').className = 'loading failed'; $('step').textContent = e.message; window.flightError = String(e.stack || e); console.error(e); }
 
 /* Choosing a version */
 /** Each version brings its own ships, picture and page style. The address remembers it, so a link or a reload goes straight there. */
